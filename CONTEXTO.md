@@ -49,6 +49,7 @@ Reglas acordadas con el usuario:
 | `herramientas/verificacion_erp/` | ERP falso y prueba auxiliar para verificar el simulador en una copia del ERP. No se entregan |
 | `CONTEXTO.md` | Este documento |
 | `CLAUDE.md` | Lo carga Claude Code al abrir el proyecto: reglas básicas y aviso de leer este documento |
+| `EXPLICACION.md` | El modelo paso a paso con un ejemplo: Backend, 30 alumnos, 2 grupos, 22.200 € |
 
 ## 3. Reglas de negocio (y su porqué)
 
@@ -319,6 +320,8 @@ Todo lo que inventa empieza por `SIM-`. Se borra entero cuando formación entre 
 | 8 | Tarifa distinta por cliente | No por ahora; el usuario puede cambiar de idea |
 | 9 | Quién cambia el estado de las ediciones (a mano o con un proceso programado) | Sin decidir |
 | 10 | ¿El ERP crea proyecto y trabajos al aceptar presupuestos de formación? | Acordar con él |
+| 11 | No hay tabla de centros: el centro es solo `aulas.ubicacion`. Con varias sedes haría falta `centros` y `aulas.centro_id` | Sin decidir |
+| 12 | La conserjería (unidad `dia`) se cuenta por grupo. Si dos grupos coinciden en fechas y en el mismo centro, se cobraría el doble. ¿Los grupos van en paralelo? | Preguntado, sin respuesta |
 
 ## 10. Próximos pasos
 
