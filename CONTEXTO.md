@@ -48,6 +48,7 @@ Reglas acordadas con el usuario:
 | `herramientas/plantillas_desde_bd.php` | Regenera los JSON de ejemplo del simulador desde la BD de prueba |
 | `herramientas/verificacion_erp/` | ERP falso y prueba auxiliar para verificar el simulador en una copia del ERP. No se entregan |
 | `CONTEXTO.md` | Este documento |
+| `CLAUDE.md` | Lo carga Claude Code al abrir el proyecto: reglas básicas y aviso de leer este documento |
 
 ## 3. Reglas de negocio (y su porqué)
 
