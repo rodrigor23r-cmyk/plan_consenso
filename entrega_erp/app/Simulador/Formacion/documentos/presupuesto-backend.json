@@ -1,0 +1,149 @@
+{
+    "descripcion": "Curso Desarrollo Backend, intensivo, in company: 15 alumnos, 1 grupo, 120 h en 15 días. Tarifa 15 × 680 € repartida entre 10 recursos; el coffee break va aparte con IVA reducido.",
+    "origen": "COT-2026-0001 de los datos de ejemplo de modelo_presupuestos.sql",
+    "totalBase": "11100.00",
+    "lineas": [
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Programación en Java"
+            ],
+            "concepto": "Docencia: docente Java senior",
+            "unidad": "hora",
+            "cantidad": "60.00",
+            "precioUnitario": "61.7350",
+            "importe": "3704.10",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Programación en Java"
+            ],
+            "concepto": "Aula informática (15 puestos)",
+            "unidad": "hora",
+            "cantidad": "60.00",
+            "precioUnitario": "16.4627",
+            "importe": "987.76",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Programación en Java"
+            ],
+            "concepto": "Manual Java",
+            "unidad": "alumno",
+            "cantidad": "15.00",
+            "precioUnitario": "34.2972",
+            "importe": "514.46",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Bases de datos SQL"
+            ],
+            "concepto": "Docencia: docente bases de datos",
+            "unidad": "hora",
+            "cantidad": "40.00",
+            "precioUnitario": "54.8756",
+            "importe": "2195.02",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Bases de datos SQL"
+            ],
+            "concepto": "Aula informática (15 puestos)",
+            "unidad": "hora",
+            "cantidad": "40.00",
+            "precioUnitario": "16.4627",
+            "importe": "658.51",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Bases de datos SQL"
+            ],
+            "concepto": "Licencia servidor BBDD",
+            "unidad": "grupo",
+            "cantidad": "1.00",
+            "precioUnitario": "274.3779",
+            "importe": "274.38",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Prevención de riesgos laborales"
+            ],
+            "concepto": "Docencia: técnico superior PRL",
+            "unidad": "hora",
+            "cantidad": "20.00",
+            "precioUnitario": "48.0161",
+            "importe": "960.32",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Prevención de riesgos laborales"
+            ],
+            "concepto": "Aula estándar",
+            "unidad": "hora",
+            "cantidad": "20.00",
+            "precioUnitario": "8.2313",
+            "importe": "164.63",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Módulo: Prevención de riesgos laborales"
+            ],
+            "concepto": "Manual PRL",
+            "unidad": "alumno",
+            "cantidad": "15.00",
+            "precioUnitario": "8.2313",
+            "importe": "123.47",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)"
+            ],
+            "concepto": "Apertura y conserjería del centro",
+            "unidad": "dia",
+            "cantidad": "15.00",
+            "precioUnitario": "41.1567",
+            "importe": "617.35",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Desarrollo Backend (intensivo)",
+                "Servicios aparte"
+            ],
+            "concepto": "Coffee break (15 alumnos × 15 días)",
+            "unidad": "alumno_dia",
+            "cantidad": "225.00",
+            "precioUnitario": "4.0000",
+            "importe": "900.00",
+            "iva": "REDUCIDO",
+            "porcentajeIva": "10.00"
+        }
+    ]
+}

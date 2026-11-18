@@ -1,0 +1,19 @@
+{
+    "descripcion": "Inscripción de 1 plaza en la convocatoria abierta de PRL (120 €): una línea por módulo.",
+    "origen": "INS-2026-0001 de los datos de ejemplo de modelo_presupuestos.sql",
+    "totalBase": "120.00",
+    "lineas": [
+        {
+            "agrupacion": [
+                "Curso Prevención de riesgos laborales (20 h) · CUR-PRL-2027-03"
+            ],
+            "concepto": "Plaza: Módulo Prevención de riesgos laborales (20 h)",
+            "unidad": "plaza",
+            "cantidad": "1.00",
+            "precioUnitario": "120.0000",
+            "importe": "120.00",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        }
+    ]
+}

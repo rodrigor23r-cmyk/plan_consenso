@@ -1,0 +1,58 @@
+{
+    "descripcion": "Curso PRL (20 h) in company: 5 alumnos con mínimo de 8 por grupo. Se reparten 5 × 120 € y las 3 plazas hasta el mínimo van en una línea propia.",
+    "origen": "COT-2026-0002 de los datos de ejemplo de modelo_presupuestos.sql",
+    "totalBase": "960.00",
+    "lineas": [
+        {
+            "agrupacion": [
+                "Curso Prevención de riesgos laborales (20 h)",
+                "Módulo: Prevención de riesgos laborales"
+            ],
+            "concepto": "Docencia: técnico superior PRL",
+            "unidad": "hora",
+            "cantidad": "20.00",
+            "precioUnitario": "24.7059",
+            "importe": "494.12",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Prevención de riesgos laborales (20 h)",
+                "Módulo: Prevención de riesgos laborales"
+            ],
+            "concepto": "Aula estándar",
+            "unidad": "hora",
+            "cantidad": "20.00",
+            "precioUnitario": "4.2353",
+            "importe": "84.71",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Prevención de riesgos laborales (20 h)",
+                "Módulo: Prevención de riesgos laborales"
+            ],
+            "concepto": "Manual PRL",
+            "unidad": "alumno",
+            "cantidad": "5.00",
+            "precioUnitario": "4.2340",
+            "importe": "21.17",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        },
+        {
+            "agrupacion": [
+                "Curso Prevención de riesgos laborales (20 h)"
+            ],
+            "concepto": "Plazas hasta el mínimo de grupo (8 alumnos)",
+            "unidad": "alumno",
+            "cantidad": "3.00",
+            "precioUnitario": "120.0000",
+            "importe": "360.00",
+            "iva": "EXENTO_FORM",
+            "porcentajeIva": "0.00"
+        }
+    ]
+}
