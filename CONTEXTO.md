@@ -9,7 +9,14 @@
 > - cómo se prueba todo;
 > - lo que queda pendiente.
 >
-> Última actualización: 2026-11-18 (modelo v0.5).
+> Última actualización: 2026-11-19.
+>
+> **⚠️ CAMBIO DE RUMBO (2026-11-19).** Formación es un trabajo **en grupo**, y el modelo de datos lo ha creado **Jorge** (`Jorge_modelo.sql`). El usuario se adapta a él.
+> - **Precios escritos a mano en cada línea** (`linea_presupuesto.precio_unitario`). La tarifa por alumno, el reparto y el mínimo de las secciones 3 y 4 quedan **aparcados**.
+> - Al modelo de Jorge se le piden solo los cambios mínimos para generar el `Documento`: ver `PETICION_CAMBIOS_JORGE.md`.
+> - Las deficiencias de su modelo se mejorarán **cuando el módulo esté integrado en el ERP general**.
+> - **El contrato, el simulador y `entrega_erp/` siguen valiendo:** no dependen de las tablas.
+> - `modelo_presupuestos.sql` (v0.5) queda como referencia de un diseño más completo, no como el modelo del grupo.
 >
 > **Si eres Claude:** lee esto entero antes de proponer cambios. Comprueba en "Supuestos pendientes" si alguna duda ya tiene respuesta antes de volver a preguntarla. No repropongas lo que aparece en "Descartado".
 
@@ -25,6 +32,7 @@
 | Quién | Qué lleva |
 |---|---|
 | **El usuario** (dueño de este proyecto) | **Toda la formación**. Diseña primero el modelo relacional (SQL) y después las entidades Eloquent |
+| **Jorge** (compañero de grupo en formación) | Autor del **modelo de datos de formación** (`Jorge_modelo.sql`, MySQL Workbench). El usuario se adapta a su forma de trabajar |
 | **El otro desarrollador** ("él") | El **ERP** (`ERP_consultoria`): presupuestos, facturas, cobros y clientes de **todos** los servicios de la consultoría (auditorías, eventos, catering... y lo que le manda formación) |
 
 Reglas acordadas con el usuario:
@@ -50,6 +58,9 @@ Reglas acordadas con el usuario:
 | `CONTEXTO.md` | Este documento |
 | `CLAUDE.md` | Lo carga Claude Code al abrir el proyecto: reglas básicas y aviso de leer este documento |
 | `EXPLICACION.md` | El modelo paso a paso con un ejemplo: Backend, 30 alumnos, 2 grupos, 22.200 € |
+| `Jorge_modelo.sql` | **Modelo de datos del grupo**, creado por Jorge. No carga en MariaDB tal cual (ver la petición) |
+| `PETICION_CAMBIOS_JORGE.md` | Petición de cambios mínimos a Jorge (2026-11-19): 3 arreglos para que cargue y 4 cambios para el `Documento` (IVA, unidad, cliente → `empresas`, `ref_erp` + `version`), más los estados iniciales y lo que queda para más adelante |
+| `EXPLICACION_2.md` | Explicaciones del 2026-11-19: interfaz frente a eventos, cómo el modelo se convierte en las líneas del `Documento`, tarifa frente a coste más margen, y los cuatro modos de precio que se plantearon en la v0.1 |
 
 ## 3. Reglas de negocio (y su porqué)
 
@@ -325,6 +336,7 @@ Todo lo que inventa empieza por `SIM-`. Se borra entero cuando formación entre 
 
 ## 10. Próximos pasos
 
+0. **Con Jorge (2026-11-19):** que aplique `PETICION_CAMBIOS_JORGE.md`. Después, preparar la consulta que saca de sus tablas todos los campos del `Documento` (el equivalente a `v_lineas_contrato`) y probarla en la base de datos desechable. El "motor de precios" del punto 3 queda aparcado mientras los precios sean a mano.
 1. **Entregarle `entrega_erp/`**: copiar `app/` y `tests/` en su repositorio y registrar su implementación (ver su LEEME). Pasarle también `contrato_servicio_general.php`.
 2. **Él:** implementar `ServicioGeneral`, hacer los cambios de la sección 6 y rellenar los 3 métodos de las pruebas de contrato.
 3. **Formación:**
@@ -340,7 +352,7 @@ Todo lo que inventa empieza por `SIM-`. Se borra entero cuando formación entre 
 - **Sistema:** Windows 11.
 - **XAMPP** en `C:\xampp`: **MariaDB 10.4.32** (no MySQL 8) y **PHP 8.2.12**. El servidor de XAMPP suele estar parado. **Nunca se prueba con los datos de XAMPP.**
 - **Herd Lite** en `C:\Users\CursoT\.config\herd-lite\bin`: **PHP 8.4**, `composer` y el instalador de `laravel`. Es el que hace falta para el ERP, que pide PHP ^8.3.
-- **Proyecto** en `C:\Users\CursoT\proyectos\plan_consenso`. No es un repositorio Git.
+- **Proyecto** en `C:\Users\CursoT\proyectos\plan_consenso`. Es un repositorio Git (rama `main`).
 
 ### Base de datos desechable para el SQL
 Receta probada en PowerShell 5.1, desde la raíz del proyecto:
@@ -398,6 +410,7 @@ php herramientas/plantillas_desde_bd.php # solo si cambian los datos de ejemplo 
 | v0.3 | **Fuera** presupuestos, facturas, clientes, el árbol de líneas y `plazas`. **Dentro** `cotizaciones`, `lineas` (todas con precio), `envios` (bandeja de salida), `curso_formatos`, `inscripciones`, `alumnos` y `matriculas` | Corrección del usuario: presupuestos y facturas son de otro desarrollador, y hay que mandarle todo con precio |
 | v0.4 | Integración síncrona en la misma aplicación; `envios` pasa a registro; inscripción con reserva y confirmación al cobrar; avisos de hitos; particulares dados de alta por el ERP | Respuestas del usuario: "lo más fácil", "al cobrar", "sí" a los hitos, "sí" a los particulares |
 | v0.5 | Cliente = `empresa_id` con clave foránea a `empresas`; cantidades con 2 decimales; `iva_porcentaje`; un IVA por agrupación; `sustituye_id`; contrato con validaciones y `PresupuestoBloqueado`; simulador para el ERP | Adaptación al ERP real, con los cambios fáciles del lado de formación |
+| Jorge (2026-11-19) | El modelo del grupo pasa a ser `Jorge_modelo.sql`, con precios a mano por línea. Se le piden cambios mínimos: IVA, unidad, cliente → `empresas`, `ref_erp` + `version`. La agrupación (con un solo IVA por agrupación) se construye en PHP | Trabajo en grupo: el usuario se adapta al modelo de Jorge. "Precios a mano: lo más simple y encaja con su modelo" |
 
 ### Descartado (no volver a proponer sin motivo nuevo)
 - **Tabla muchos a muchos curso–curso:** sustituida por curso → módulos.

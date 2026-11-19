@@ -11,6 +11,8 @@ Proyecto PHP + Laravel + Blade + MariaDB. El usuario escribe en español y dise�
 
 ## Reglas que nunca se olvidan
 
+- **El modelo de datos del grupo es el de Jorge** (`Jorge_modelo.sql`), con precios a mano por línea. El usuario se adapta a él. A Jorge solo se le piden cambios mínimos (`PETICION_CAMBIOS_JORGE.md`); el resto se mejora al integrar el módulo en el ERP. `modelo_presupuestos.sql` queda como referencia.
+
 - **Formación es del usuario.** El ERP (`C:\Users\CursoT\proyectos\proyecto_practicas\escuela\ERP_consultoria`) es de otro desarrollador. Ese ERP presupuesta, factura y cobra.
 - **El repositorio del ERP NO se toca: solo se lee.** Para probar algo contra él, se usa una copia temporal.
 - **Él se adapta a formación.** Formación solo se adapta si el cambio es fácil.
