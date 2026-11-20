@@ -296,6 +296,26 @@ Pendiente de acordar con él: su `decidir()` crea un proyecto y un trabajo por c
   - usan SQLite en memoria; Laravel descubre solo los comandos de `app/Console/Commands` y los listeners de `app/Listeners`;
   - su batería tenía **1 prueba que ya fallaba antes de tocar nada**: `ConsultoriaAbiertaTest` › "dos empresas deciden independientemente...". Las otras 93 pasaban.
 
+### Revisión del 2026-11-20 (copia local de `main`, sin hacer `fetch`)
+- **Javier (el desarrollador del ERP) ya ha integrado el contrato:**
+  - `app/Contratos/ServicioGeneral/` es idéntico a `entrega_erp`;
+  - el simulador, el comando `formacion:simular`, el listener y `ContratoFormacionTest` están copiados;
+  - **ha implementado `ServicioGeneralErp`** (`app/Services/Integraciones/`) y lo registra en el `AppServiceProvider`;
+  - la migración `2026_11_19_100000_integracion_servicio_general_formacion` crea `integracion_formacion_documentos` (relaciona nuestra referencia con su propuesta o encargo, versión y estado) y añade a `partidas_concepto_propuesta` el `precio_unitario` con 4 decimales, `ref_origen` y `porcentaje_iva`;
+  - `AceptarPropuestaService` lanza los eventos.
+- **Pero su formación "antigua" NO se ha retirado: ha crecido.**
+  - Entre el 17 y el 19 de noviembre añadió centros, docentes por edición, asistencias por sesión y documentos (`2026_11_17_140000`, `2026_11_20_000000`, `2026_11_21_000000`, `2026_11_19_170000`).
+  - Choca con el modelo de Jorge: `cursos`/`ediciones_curso` frente a `curso`, `inscripciones_edicion`/`participantes_curso` frente a `matriculacion`, y `edicion_docente` frente a `contrato_docencia`.
+  - **Hay que decidir con él y con Jorge qué formación se queda** antes de migrar nada (ver la sección 10).
+- **Tablas del ERP que el modelo de Jorge duplica:** `users`/`usuarios` frente a `usuario`, `roles_acceso` frente a `rol_usuario`, `personas` frente a `empleado` y `alumno`, y `empresas` frente a `cliente`.
+- **Normas del equipo** (`REPARTO_TRABAJO_ERP.md` §5 y §8):
+  - nada de push directo a `main`: rama + Pull Request con al menos un revisor;
+  - los cambios en modelos compartidos y migraciones se anuncian antes;
+  - el esquema se comparte como migraciones, no como volcados;
+  - no se modifican migraciones ya compartidas;
+  - cada PR dice qué cambia, cómo probarlo y si requiere migraciones;
+  - las tareas se registran con la plantilla de issue de §8 (objetivo, responsable, archivos, criterios de aceptación).
+
 ## 8. El simulador para el ERP (`entrega_erp/`)
 
 Es un **doble de prueba** del tipo *driver*: sustituye a quien llama, que aquí es formación. Así él puede trabajar antes de que formación entre en su repositorio. Formación, por su parte, usará un *fake* de `ServicioGeneral` (una implementación falsa que devuelve referencias inventadas).
@@ -336,6 +356,18 @@ Todo lo que inventa empieza por `SIM-`. Se borra entero cuando formación entre 
 
 ## 10. Próximos pasos
 
+00. **Alojar el modelo de formación en el ERP (pregunta del 2026-11-20).** El orden es: issue → rama → migraciones → push de la rama → Pull Request. Antes hay que resolver en la issue:
+    - qué formación se queda: la de Jorge o la que Javier ha ampliado en el ERP;
+    - que el modelo de Jorge use `users`/`usuarios`, `personas` y `empresas` del ERP en vez de sus propias tablas;
+    - los nombres de las tablas: el ERP las usa en plural.
+
+    **Plan de PR (2026-11-20): pequeños y frecuentes**, como piden las normas del ERP, no uno al final:
+    1. migraciones y modelos;
+    2. envío de presupuestos (`Documento` → `registrarPresupuesto`);
+    3. listeners de los eventos del ERP;
+    4. pantallas.
+
+    Un PR no borra el simulador: solo cambia los ficheros que toca. **⚠️ Trampa:** el listener del simulador (`ComprobarEventosDelErp`, con `ESTRICTO = true`) lanza una excepción con cualquier evento de origen `formacion` cuya referencia no haya mandado el simulador. Eso deshace la aceptación en el ERP. Por eso, **el PR que empiece a mandar documentos reales tiene que retirar ese listener**, o el simulador entero, acordándolo con Javier. `ContratoFormacionTest` usa el simulador: hay que adaptarlo para que pruebe el código real.
 0. **Con Jorge (2026-11-19):** que aplique `PETICION_CAMBIOS_JORGE.md`. Después, preparar la consulta que saca de sus tablas todos los campos del `Documento` (el equivalente a `v_lineas_contrato`) y probarla en la base de datos desechable. El "motor de precios" del punto 3 queda aparcado mientras los precios sean a mano.
 1. **Entregarle `entrega_erp/`**: copiar `app/` y `tests/` en su repositorio y registrar su implementación (ver su LEEME). Pasarle también `contrato_servicio_general.php`.
 2. **Él:** implementar `ServicioGeneral`, hacer los cambios de la sección 6 y rellenar los 3 métodos de las pruebas de contrato.
