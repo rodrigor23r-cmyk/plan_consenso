@@ -58,8 +58,8 @@ Reglas acordadas con el usuario:
 | `CONTEXTO.md` | Este documento |
 | `CLAUDE.md` | Lo carga Claude Code al abrir el proyecto: reglas básicas y aviso de leer este documento |
 | `EXPLICACION.md` | El modelo paso a paso con un ejemplo: Backend, 30 alumnos, 2 grupos, 22.200 € |
-| `Jorge_modelo.sql` | **Modelo de datos del grupo**, creado por Jorge. No carga en MariaDB tal cual (ver la petición) |
-| `PETICION_CAMBIOS_JORGE.md` | Petición de cambios mínimos a Jorge (2026-11-19): 3 arreglos para que cargue y 4 cambios para el `Documento` (IVA, unidad, cliente → `empresas`, `ref_erp` + `version`), más los estados iniciales y lo que queda para más adelante |
+| `Jorge_modelo.sql` | **Modelo de datos del grupo**, creado por Jorge. Carga en MySQL 8.4 (Laragon), pero no en MariaDB, por `VISIBLE`; no importa, porque todo el grupo usa Laragon. Tiene los fallos A1 y A2 de la petición |
+| `PETICION_CAMBIOS_JORGE.md` | Petición de cambios mínimos a Jorge (2026-11-19; actualizada el 2026-11-20): 2 arreglos (tildes en `curso.nombre` y `AUTO_INCREMENT`) y 4 cambios para el `Documento` (IVA, unidad, cliente → `empresas`, `ref_erp` + `version`), más los estados iniciales y lo que queda para más adelante |
 | `EXPLICACION_2.md` | Explicaciones del 2026-11-19: interfaz frente a eventos, cómo el modelo se convierte en las líneas del `Documento`, tarifa frente a coste más margen, y los cuatro modos de precio que se plantearon en la v0.1 |
 
 ## 3. Reglas de negocio (y su porqué)
@@ -279,7 +279,7 @@ Pendiente de acordar con él: su `decidir()` crea un proyecto y un trabajo por c
 
 ## 7. El ERP por dentro (revisado el 2026-11-18)
 
-- **Ruta y tecnología:** `C:\Users\CursoT\proyectos\proyecto_practicas\escuela\ERP_consultoria`, en Git (GitHub `campusedx/ERP_consultoria`). Laravel **13.42**, PHP **^8.3**, MariaDB 10.4. Su esquema está en migraciones, y hay un volcado en `erp_consultoria.sql`.
+- **Ruta y tecnología:** `C:\Users\CursoT\proyectos\proyecto_practicas\escuela\ERP_consultoria`, en Git (GitHub `campusedx/ERP_consultoria`). Laravel **13.42**, PHP **^8.3**. Base de datos MariaDB o MySQL: su `.env.example` usa `DB_CONNECTION=mysql`, y su volcado `erp_consultoria.sql` se generó con MariaDB 10.4. Su esquema está en migraciones, y hay un volcado en `erp_consultoria.sql`.
 - **Comercial, bastante avanzado:**
   - propuestas con versiones (snapshot JSON), destinatarios con decisión independiente y encargos;
   - solo se editan borradores no enviados;
@@ -350,23 +350,34 @@ Todo lo que inventa empieza por `SIM-`. Se borra entero cuando formación entre 
 
 ### Este ordenador (de referencia)
 - **Sistema:** Windows 11.
-- **XAMPP** en `C:\xampp`: **MariaDB 10.4.32** (no MySQL 8) y **PHP 8.2.12**. El servidor de XAMPP suele estar parado. **Nunca se prueba con los datos de XAMPP.**
-- **Herd Lite** en `C:\Users\CursoT\.config\herd-lite\bin`: **PHP 8.4**, `composer` y el instalador de `laravel`. Es el que hace falta para el ERP, que pide PHP ^8.3.
+- **Laragon** en `C:\laragon` (desde el 2026-11-20; sustituye a XAMPP y a Herd Lite, que ya no están instalados):
+  - **MySQL 8.4.3**, no MariaDB: `C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin`. El de Laragon escucha en el 3306 con los datos en `C:\laragon\data`. **Nunca se prueba con los datos de Laragon.**
+  - **PHP 8.4.28** en el PATH (también trae 8.3.37), con `pdo_mysql`, `bcmath`, `intl` y `mbstring`, y **composer**. Sirve para el ERP, que pide PHP ^8.3.
+  - En Laragon se puede cambiar la versión de MySQL o PHP: si cambia, actualiza las rutas de abajo.
 - **Proyecto** en `C:\Users\CursoT\proyectos\plan_consenso`. Es un repositorio Git (rama `main`).
+- **Compatibilidad comprobada el 2026-11-20 en MySQL 8.4.3:**
+  - `modelo_presupuestos.sql` da los mismos resultados que en MariaDB 10.4: vistas, CHECKs y redondeo de la cantidad a 2 decimales (con la nota 1265).
+  - `Jorge_modelo.sql` **sí carga** (en MariaDB fallaba por `VISIBLE`), pero sigue sin admitir tildes en `curso.nombre` y sin `AUTO_INCREMENT` en 4 tablas.
+  - `prueba_contrato.php` y `prueba_simulador.php` pasan con el PHP 8.4 de Laragon.
 
 ### Base de datos desechable para el SQL
-Receta probada en PowerShell 5.1, desde la raíz del proyecto:
+Receta probada en PowerShell 5.1, desde la raíz del proyecto, con el MySQL de Laragon:
 ```powershell
-# Una vez: crear un directorio de datos vacío (fuera del proyecto)
-& C:\xampp\mysql\bin\mysql_install_db.exe --datadir=C:\temp\mdb_prueba
-# Arrancar en el puerto 3399, en OTRA terminal (no toca el MariaDB de XAMPP)
-& C:\xampp\mysql\bin\mysqld.exe --no-defaults "--datadir=C:\temp\mdb_prueba" --port=3399 "--bind-address=127.0.0.1" --console
+$my = 'C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin'
+# Una vez: crear un directorio de datos vacío (fuera del proyecto). En MySQL es mysqld --initialize-insecure (root sin contraseña)
+& "$my\mysqld.exe" --no-defaults --initialize-insecure "--datadir=C:\temp\my84_prueba" --console
+# Arrancar en el puerto 3399, en OTRA terminal (no toca el MySQL de Laragon)
+& "$my\mysqld.exe" --no-defaults "--datadir=C:\temp\my84_prueba" --port=3399 --mysqlx=OFF "--bind-address=127.0.0.1" --console
 # Cargar el modelo en un esquema vacío
-& C:\xampp\mysql\bin\mysql.exe -uroot -h 127.0.0.1 -P3399 -e "DROP DATABASE IF EXISTS plan_consenso_demo; CREATE DATABASE plan_consenso_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-& C:\xampp\mysql\bin\mysql.exe -uroot -h 127.0.0.1 -P3399 --default-character-set=utf8mb4 plan_consenso_demo -e "source modelo_presupuestos.sql"
+& "$my\mysql.exe" -uroot -h 127.0.0.1 -P3399 -e "DROP DATABASE IF EXISTS plan_consenso_demo; CREATE DATABASE plan_consenso_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+& "$my\mysql.exe" -uroot -h 127.0.0.1 -P3399 --default-character-set=utf8mb4 plan_consenso_demo -e "source modelo_presupuestos.sql"
 # Parar
-& C:\xampp\mysql\bin\mysqladmin.exe -uroot -h 127.0.0.1 -P3399 shutdown
+& "$my\mysqladmin.exe" -uroot -h 127.0.0.1 -P3399 shutdown
 ```
+- `--mysqlx=OFF` apaga el protocolo X, que usa su propio puerto (33060). Si no, puede chocar con el MySQL de Laragon.
+- El directorio de datos antiguo de MariaDB (`C:\temp\mdb_prueba`) no sirve para MySQL: se puede borrar.
+- `Jorge_modelo.sql` crea su propio esquema (`modelo`), así que se carga sin indicar base de datos: `-e "source Jorge_modelo.sql"`.
+
 Tres trampas de PowerShell 5.1 que esta receta ya evita:
 - **Argumentos con puntos:** PowerShell parte en dos los argumentos que empiezan por `-` y llevan puntos (`-h127.0.0.1` llega como `-h127`). Por eso va `-h 127.0.0.1`, separado, y los demás entre comillas.
 - **Tildes y símbolos:** no cargues el SQL con `Get-Content ... | mysql`, porque estropea las tildes, la ñ, el € y el ×. Con `source` lee el fichero el propio `mysql`.
@@ -391,7 +402,7 @@ php herramientas/plantillas_desde_bd.php # solo si cambian los datos de ejemplo 
 
 ### Verificar el simulador dentro de Laravel, en una copia del ERP
 1. Copia su repositorio a una carpeta temporal **sin** `.git`, `node_modules` ni `.env`.
-2. En la copia, crea un `.env` a partir de `.env.example` con `DB_CONNECTION=sqlite` y `DB_DATABASE=<ruta absoluta>\database\simulador.sqlite` (crea ese fichero vacío). Después ejecuta `php artisan key:generate` y `php artisan migrate`, con el PHP de Herd.
+2. En la copia, crea un `.env` a partir de `.env.example` con `DB_CONNECTION=sqlite` y `DB_DATABASE=<ruta absoluta>\database\simulador.sqlite` (crea ese fichero vacío). Después ejecuta `php artisan key:generate` y `php artisan migrate`, con el PHP 8.4 de Laragon. La verificación original, del 2026-11-18, se hizo con Herd Lite, que ya no está instalado.
 3. Copia `entrega_erp/app` y `entrega_erp/tests` en la copia. Luego:
    - `herramientas/verificacion_erp/ErpFalso.php` va a `app/Verificacion/`;
    - en el `AppServiceProvider` de la copia: `$this->app->bind(\App\Contratos\ServicioGeneral\ServicioGeneral::class, \App\Verificacion\ErpFalso::class);`;
@@ -446,4 +457,4 @@ php herramientas/plantillas_desde_bd.php # solo si cambian los datos de ejemplo 
 - **Quiere que se le planteen dudas y alternativas** antes de proponer el SQL, con una recomendación clara.
 - **Decide rápido** y a veces responde con una sola palabra por pregunta ("Sí", "Al cobrar"); conviene numerar las preguntas.
 - **Prefiere lo simple:** "lo más fácil", "por simplificar".
-- **Pide que se prueben las cosas antes de darlas por buenas.** Todo se prueba en instancias desechables, nunca en sus datos de XAMPP ni en el repositorio del ERP.
+- **Pide que se prueben las cosas antes de darlas por buenas.** Todo se prueba en instancias desechables, nunca en sus datos de Laragon ni en el repositorio del ERP.

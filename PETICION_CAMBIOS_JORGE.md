@@ -6,7 +6,7 @@
 
 Hola, Jorge. He revisado tu modelo para ver si con él podemos mandar los presupuestos de formación al ERP general. **La respuesta es que sí, con pocos cambios.**
 
-Te pido **3 arreglos** para que el script cargue y **4 cambios** para poder mandar los presupuestos. Todo respeta tu forma de trabajar:
+Te pido **2 arreglos** para que el modelo se pueda usar y **4 cambios** para poder mandar los presupuestos. Todo respeta tu forma de trabajar:
 - los precios se siguen escribiendo **a mano en cada línea**, como ya hace tu `linea_presupuesto`;
 - no cambia la estructura de curso, módulo y matrícula.
 
@@ -20,9 +20,8 @@ Lo demás que se puede mejorar lo dejamos para cuando el módulo esté integrado
 
 | # | Cambio | Tabla | Para qué |
 |---|---|---|---|
-| A1 | Exportar sin `VISIBLE` | Todas | Que el script cargue en MariaDB (XAMPP) |
-| A2 | Quitar `ascii` y ampliar `nombre` y `descripcion` | `curso` | Que acepte tildes y nombres reales |
-| A3 | Añadir `AUTO_INCREMENT` | `presupuesto`, `alumno`, `material`, `matriculacion` | Que se puedan insertar filas sin inventar el id |
+| A1 | Quitar `ascii` y ampliar `nombre` y `descripcion` | `curso` | Que acepte tildes y nombres reales |
+| A2 | Añadir `AUTO_INCREMENT` | `presupuesto`, `alumno`, `material`, `matriculacion` | Que se puedan insertar filas sin inventar el id |
 | B1 | Tabla de tipos de IVA + IVA en cada línea | `tipo_iva` (nueva), `linea_presupuesto` | El ERP exige el IVA de cada línea |
 | B2 | Unidad de medida del servicio | `servicio` | El ERP exige la unidad de cada línea |
 | B3 | Enlace del cliente con el ERP | `cliente` | El ERP identifica al cliente por su propio id |
@@ -66,19 +65,11 @@ Esto es lo que ya sale de tu modelo y lo que falta:
 
 ---
 
-## A. Arreglos para que el script cargue
+## A. Arreglos para que el modelo se pueda usar
 
-Los he comprobado cargando tu script en MariaDB 10.4, la versión que trae XAMPP.
+Tu script carga sin errores en el MySQL 8.4 de Laragon, pero al probarlo con datos aparecen dos problemas.
 
-### A1 · Exportar sin la palabra `VISIBLE`
-
-**Qué pasa:** cada `CREATE TABLE` con índices falla con `ERROR 1064 (42000) ... near 'VISIBLE'`, y solo se crean las tablas que no tienen índices.
-
-**Por qué:** `VISIBLE` es una palabra de MySQL 8 que MariaDB no entiende. Workbench la añade porque exporta pensando en MySQL 8.
-
-**Qué te pido:** en Workbench, *Model → Model Options → MySQL*, pon como versión de destino (*Target MySQL Version*) la **5.7** y vuelve a exportar. Así deja de escribir `VISIBLE`. Si no encuentras la opción, también vale borrar `VISIBLE` del script exportado.
-
-### A2 · `curso.nombre`: quitar `ascii` y ampliar textos
+### A1 · `curso.nombre`: quitar `ascii` y ampliar textos
 
 **Qué pasa:** al guardar un curso llamado "Prevención de riesgos" da `ERROR 1366: Incorrect string value`.
 
@@ -90,7 +81,7 @@ Los he comprobado cargando tu script en MariaDB 10.4, la versión que trae XAMPP
   - `curso.nombre` tiene 45 caracteres: "Desarrollo de aplicaciones backend con Java y SQL" ya no cabe. Te propongo **150**.
   - `curso.descripcion` también tiene 45: te propongo **240**, igual que `modulo.descripcion`.
 
-### A3 · Añadir `AUTO_INCREMENT` donde falta
+### A2 · Añadir `AUTO_INCREMENT` donde falta
 
 **Qué pasa:** al insertar un presupuesto sin indicar el id da `ERROR 1364: Field 'id' doesn't have a default value`.
 
@@ -219,7 +210,7 @@ En tu modelo, un `curso` es un grupo concreto con fechas y lugar. Es justo lo qu
 
 - **Los precios se escriben a mano** en `linea_presupuesto.precio_unitario`. No hay tarifas ni cálculos automáticos.
 - **`curso`, `modulo`, `material` y `contrato_docencia`** siguen igual. Los costes que guardan son internos: **nunca se mandan al ERP**.
-- **`usuario`, `empleado`, `alumno` y `matriculacion`** siguen igual, salvo el `AUTO_INCREMENT` (A3).
+- **`usuario`, `empleado`, `alumno` y `matriculacion`** siguen igual, salvo el `AUTO_INCREMENT` (A2).
 - **Tu forma de nombrar** (tablas en singular, tablas de estados con id TINYINT, comentarios en cada columna) se mantiene.
 
 ---
@@ -247,7 +238,7 @@ Lo dejamos para cuando el módulo esté integrado en el ERP general. Te lo apunt
 
 ## Cómo comprobamos que está
 
-1. El script exportado **carga sin errores en el MariaDB de XAMPP**.
+1. El script exportado **carga sin errores en el MySQL de Laragon** (ya lo hace; que siga así).
 2. Se puede guardar un curso con tildes y un presupuesto sin indicar el id.
 3. Con un presupuesto de prueba, una consulta sobre tus tablas devuelve **todos los datos de la tabla del ejemplo**: agrupación, concepto, unidad, cantidad, precio, IVA y porcentaje, más el `empresa_id` del cliente. Esa consulta la preparo yo cuando tengas los cambios.
 
