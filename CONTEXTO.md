@@ -60,6 +60,7 @@ Reglas acordadas con el usuario:
 | `EXPLICACION.md` | El modelo paso a paso con un ejemplo: Backend, 30 alumnos, 2 grupos, 22.200 € |
 | `Jorge_modelo.sql` | **Modelo de datos del grupo**, creado por Jorge. Carga en MySQL 8.4 (Laragon), pero no en MariaDB, por `VISIBLE`; no importa, porque todo el grupo usa Laragon. Tiene los fallos A1 y A2 de la petición |
 | `PETICION_CAMBIOS_JORGE.md` | Petición de cambios mínimos a Jorge (2026-11-19; actualizada el 2026-11-20): 2 arreglos (tildes en `curso.nombre` y `AUTO_INCREMENT`) y 4 cambios para el `Documento` (IVA, unidad, cliente → `empresas`, `ref_erp` + `version`), más los estados iniciales y lo que queda para más adelante |
+| `GUIA_JORGE_INTEGRACION_ERP.md` | Guía para Jorge (2026-11-21), para mandar por correo: los cambios de su modelo, la interfaz y los eventos en detalle, la estructura del `Documento` y sus líneas, el simulador y el stub, y los pasos para meter su modelo en el ERP (issue, rama, migraciones, claves foráneas, modelos y PR) |
 | `EXPLICACION_2.md` | Explicaciones del 2026-11-19: interfaz frente a eventos, cómo el modelo se convierte en las líneas del `Documento`, tarifa frente a coste más margen, y los cuatro modos de precio que se plantearon en la v0.1 |
 
 ## 3. Reglas de negocio (y su porqué)
