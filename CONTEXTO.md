@@ -9,7 +9,7 @@
 > - cómo se prueba todo;
 > - lo que queda pendiente.
 >
-> Última actualización: 2026-11-19.
+> Última actualización: 2026-11-24.
 >
 > **⚠️ CAMBIO DE RUMBO (2026-11-19).** Formación es un trabajo **en grupo**, y el modelo de datos lo ha creado **Jorge** (`Jorge_modelo.sql`). El usuario se adapta a él.
 > - **Precios escritos a mano en cada línea** (`linea_presupuesto.precio_unitario`). La tarifa por alumno, el reparto y el mínimo de las secciones 3 y 4 quedan **aparcados**.
@@ -17,6 +17,96 @@
 > - Las deficiencias de su modelo se mejorarán **cuando el módulo esté integrado en el ERP general**.
 > - **El contrato, el simulador y `entrega_erp/` siguen valiendo:** no dependen de las tablas.
 > - `modelo_presupuestos.sql` (v0.5) queda como referencia de un diseño más completo, no como el modelo del grupo.
+>
+> **2026-11-20: Jorge entrega `Formacion_02.sql`**, que sustituye a `Jorge_modelo.sql`. Renombra `presupuesto` → `oferta` (`linea_oferta`, `estado_oferta`) y aplica casi toda la petición. Probado en MySQL 8.4 con `herramientas/prueba_formacion_02.sql`: genera las líneas del ejemplo (total 1.480,00).
+> - ✅ A2 (`AUTO_INCREMENT`), B1 (`tipo_iva`, sin `codigo`: se usa `UPPER(nombre)`; porcentaje entero), B2 (`unidad_servicio` con los 7 valores), B4 (`ref_erp` + `version`), estados de la oferta (con SUSTITUIDO en vez de ANULADO).
+> - ⚠️ A1 a medias: ya admite tildes, pero `curso.nombre` y `descripcion` siguen en 45 (ERROR 1406 con un nombre de 49).
+> - ⚠️ B3 como `cliente.referencia_externa` VARCHAR(45): funciona convirtiéndolo a entero, pero no admitirá FK a `empresas`.
+> - ❌ `estado_curso` es ALTA/BAJA, no Previsto/En curso/Finalizado/Cancelado: no sirve para los eventos de inicio y fin (hitos).
+>
+> **2026-11-24: Jorge entrega `Formacion_03.sql`, un rediseño que sustituye a la 02.** Probado en MySQL 8.4 con `herramientas/prueba_formacion_03.sql`: la consulta del `Documento` sigue dando 1.480,00.
+> - **Lo nuevo y bueno:** usa las tablas del ERP (`empresas`, `personas`, `usuarios` y `encargos`, como tablas "externas" de solo `id` BIGINT), así que desaparecen `cliente`, `empleado` y `usuario`. `oferta.cliente_id` es ya una FK a `empresas`. Hay catálogo reutilizable (`curso_catalogo` → `curso_edicion`), itinerarios (certificados de profesionalidad: `itinerario_catalogo` ↔ `itinerario_curso`, con `familia_profesional` y `nivel_curso`), y docentes en `personas` (`contrato_docencia.personas_id`). Desaparece `modulo`: lo que antes era un módulo pasa a ser un curso del catálogo, y el itinerario agrupa cursos.
+> - ❌ **Regresión de `AUTO_INCREMENT`** en `servicio`, `linea_oferta`, `alumno`, `material` y `matriculacion` (ERROR 1364).
+> - ❌ **`matriculacion`: el UNIQUE es solo `(alumno_id)`**: un alumno solo puede matricularse UNA vez en toda su vida (ERROR 1062 con dos ediciones). Debe ser `(alumno_id, curso_edicion_id)`.
+> - ❌ **`oferta.encargos_id` es NOT NULL**, pero en el ERP el encargo nace al ACEPTAR (`AceptarPropuestaService`) y exige una `propuestas` del ERP (`encargos.propuesta_id` NOT NULL). Un borrador no puede tener encargo: tiene que admitir NULL.
+> - ⚠️ `curso_catalogo.nombre` sigue en 45 (ERROR 1406). `estado_curso` sigue en ALTA/BAJA. `alumno.empresas_id` es NOT NULL, pero su comentario dice "puede no pertenecer a ninguna". `oferta.proveedor_id` (→ `empresas`): falta saber qué significa. Hay columnas con tilde (`servicio.descripción`, `itinerario_catalogo.descripción`); `servicio.descripción` sustituye a `tipo` y su comentario sigue diciendo "Tipo, ámbito o sección". Las FK se llaman `usuarios_id`, `empresas_id`… y en el ERP la convención es `empresa_id`, `persona_id`. `persona_id_created` es INT, pero `personas.id` es BIGINT. Hay 46 avisos de "display width" (inofensivos).
+> - **Al pasarlo a migraciones:** NO crear las tablas externas ni insertar las 5 filas de `empresas` (son datos de prueba de Workbench).
+> - **Contrato:** todos los datos del `Documento` salen de sus tablas.
+>   - **Decisión del usuario (2026-11-24): la interfaz `ServicioGeneral` sigue siendo VÁLIDA** aunque el PR #39 la borrara del ERP. Formación crea la propuesta del ERP con `registrarPresupuesto` y guarda la referencia en `oferta.ref_erp`.
+>   - El encargo nace al aceptar, y el evento `PresupuestoAceptado` no trae su id: se obtiene por `encargos.propuesta_id`. Por eso `oferta.encargos_id` tiene que admitir NULL; o sobra, porque se deduce de `ref_erp`.
+>   - **Hay que restaurarla en el ERP:** todo es recuperable de `276a408^`, en `ERP_consultoria/app/...` (la estructura antigua, con subcarpeta): `app/Contratos/ServicioGeneral/*`, `Services/Integraciones/ServicioGeneralErp.php`, el bind en `AppServiceProvider` y `IntegracionServicioGeneralErpTest`.
+>   - Siguen en el ERP las columnas de la migración `2026_11_19_100000` (`partidas_concepto_propuesta.ref_origen`, `porcentaje_iva`, y el precio con 4 decimales en `partidas_concepto_propuesta` y `lineas_factura`). Pero la tabla `integracion_formacion_documentos` la borra la migración de retirada: hará falta una migración NUEVA que la vuelva a crear.
+>
+> **2026-11-24 (tarde): Jorge entrega `Formacion_04.sql`, que corrige la 03.** Probado en MySQL 8.4 con `herramientas/prueba_formacion_04.sql`: la consulta del `Documento` da 1.480,00.
+> - ✅ **Arreglado:** vuelve el `AUTO_INCREMENT` en todas las tablas. `oferta.encargos_id` admite NULL (se puede crear una oferta en borrador sin encargo). Se corrigen los comentarios de `curso_edicion`, que hablaban de "módulo". `proveedor_id` y `cliente_id` tienen comentario.
+> - ❌ **Nuevo bloqueante: desaparece `oferta.ref_erp`.** Hace falta para guardar la referencia que devuelve `registrarPresupuesto` ('PRE-2026-0457'). Sin ella:
+>   - no se puede mandar una versión nueva, porque el contrato exige pasar `refExterna`;
+>   - no se puede llamar a `anular($refExterna, …)`;
+>   - no se puede encontrar el encargo por `encargos.propuesta_id`.
+>
+>   `encargos_id` no la sustituye, porque el encargo solo existe tras aceptar. Hay que devolverla, como VARCHAR(40) NULL, porque el contrato garantiza que la referencia cabe en 40 caracteres.
+> - ❌ **El UNIQUE de `matriculacion` está mal arreglado.** Ahora es `(id, alumno_id)`, y como `id` ya es único, no restringe nada. Ya se puede matricular a un alumno en otra edición, pero también DOS veces en la misma (probado: no da error). Tiene que ser `(alumno_id, curso_edicion_id)`.
+> - ⚠️ **Siguen igual:**
+>   - `curso_catalogo.nombre` está en 45 (ERROR 1406);
+>   - `estado_curso` sigue en ALTA/BAJA;
+>   - `alumno.empresas_id` es NOT NULL, aunque su comentario dice "puede no pertenecer a ninguna" (ERROR 1048 con un particular);
+>   - siguen las columnas con tilde (`servicio.descripción`, cuyo comentario sigue diciendo "Tipo, ámbito o sección", e `itinerario_catalogo.descripción`);
+>   - las FK siguen en plural (`usuarios_id`, `empresas_id`…);
+>   - `persona_id_created` sigue siendo INT;
+>   - `proveedor_id` tiene comentario ("id del proveedor"), pero sigue sin estar claro qué empresa es;
+>   - el comentario de `encargos_id` dice "para obtener el prefijo de referencia": hay que preguntar a Jorge qué entiende por ello.
+> - ⚠️ **Prueba de que las tildes dan guerra:** si el .sql se carga sin `--default-character-set=utf8mb4`, la columna se crea con el nombre corrupto y `INSERT … (\`descripción\`)` falla con ERROR 1054.
+> - Las tablas externas ahora llevan `AUTO_INCREMENT`: da igual, porque al migrar NO se crean.
+>
+> **DECISIÓN del usuario (2026-11-24): formación va DENTRO del proyecto del ERP, como una migración más (misma app y misma BD).** En vez de `oferta.ref_erp` (texto), se usa **`oferta.propuesta_id` BIGINT UNSIGNED NULL, con FK a `propuestas.id`**: es NULL en borrador y se rellena con lo que devuelve `registrarPresupuesto`. Revisión del contrato hecha (todavía NO aplicada a `contrato_servicio_general.php`):
+> - **Cambiar referencias de texto por ids.**
+>   - `registrarPresupuesto` → devuelve `int` (`propuestas.id`).
+>   - `Documento.refExterna` → `?int $propuestaId`.
+>   - `anular(int $propuestaId, …)`.
+>   - `PedidoRegistrado` → `propuestaId` + `encargoId` + `empresaId`.
+>   - En los eventos: `presupuestoRef` → `propuestaId`. `PresupuestoAceptado` y `PresupuestoRechazado` añaden `encargoId`, y así se rellena `oferta.encargos_id`. `PedidoPagado` → `encargoId`.
+> - **Corrección:** el encargo NO nace al aceptar. Lo crea `AceptarPropuestaService::aceptar()` al presentar la propuesta a un destinatario (`decision` = 'pendiente', propuesta → 'presentada'). `decidir()` lo acepta o lo rechaza después. Hay UN encargo por destinatario (el UNIQUE de `propuesta_id` se quitó). Por eso conviene que el evento traiga `encargoId`, en vez de buscarlo por `propuesta_id`.
+> - **`integracion_formacion_documentos` sobra:** no hay que recrearla. La relación la guarda `oferta.propuesta_id`. El ERP solo necesita saber qué propuestas son de formación, para lanzar los eventos y bloquear su edición: basta con añadir `propuestas.origen` (y opcionalmente `referencia_origen`), que ya pedía el contrato. La versión consecutiva sale de `propuesta_versiones`, y el cliente, de `propuestas.empresa_id`.
+> - **La regla 6 cambia:** formación puede tener FK (solo de lectura) a `empresas`, `personas`, `usuarios`, `propuestas` y `encargos`, pero nunca escribe en ellas: lo hace a través de `ServicioGeneral`. El ERP no lee las tablas de formación.
+> - **Se pierde** la vía "si algún día se separan las aplicaciones, la interfaz pasa a HTTP". Se acepta.
+> - **Queda obsoleto:** el simulador, la implementación falsa y "retirar sus tablas de formación" (ya lo hizo el PR #39). No hay choques de nombre entre las tablas de Jorge y las del ERP.
+> - **Jorge** tiene que añadir una tabla de prueba `propuestas (id)` en Workbench, igual que `encargos`, y en `oferta` la columna `propuesta_id` NULL con su FK.
+>
+> **Lo que le falta al modelo de formación (04) además del contrato** (análisis del 2026-11-24; detalle en la conversación de ese día):
+> - **Para que el contrato funcione:**
+>   - inscripciones en convocatoria abierta (`registrarPedido`): no hay precio por plaza ni pagador en `matriculacion`, ni enlace al encargo o pedido;
+>   - el alumno particular no tiene NIF ni email, que pide `Cliente::particularNuevo`;
+>   - `estado_matricula` no tiene "pendiente de pago" ni "confirmada";
+>   - `estado_curso` no tiene los estados de los eventos (iniciada, finalizada, cancelada);
+>   - no está claro cómo pasa la edición de la oferta al evento (`propuestaId`, grupo n de N): la edición existe ANTES de aceptar (`linea_oferta.curso_edicion_id` NOT NULL), y el contrato decía que se crea AL aceptar;
+>   - `linea_oferta.cantidad` es INT (no admite 7,5 horas);
+>   - `oferta.numero` no tiene UNIQUE, y su comentario dice "de la factura";
+>   - `anticipo_pago` no viaja en el `Documento`.
+> - **Por estar dentro del ERP:**
+>   - convenciones: FK en singular, sin tildes, tablas en singular frente al plural del ERP;
+>   - `persona_id_created`/`updated` son INT y no tienen FK;
+>   - faltan datos del alumno (DNI, email, teléfono…);
+>   - `lugar` es texto libre;
+>   - los costes de `material` y `contrato_docencia` podrían enlazar con compras y facturas de proveedor del ERP (opcional);
+>   - los estados y catálogos tienen que ir en seeders;
+>   - faltan permisos y roles en el sistema de accesos del ERP.
+>
+> **2026-11-26: Jorge LLEVA LA BATUTA de formación** y entrega las migraciones de Laravel (`migrate/`, 18 ficheros, fechados `2026_11_26_0000xx`) y `FormacionInicialSeeder.php`, que sustituyen a los `.sql`. Para los modelos usará reliese/laravel. El usuario le orienta; Jorge aprende chocando con los problemas. Probado sobre una copia del ERP (HEAD `24f5ab0`) en la base desechable, con `herramientas/prueba_migraciones_jorge.sql`.
+> - ✅ **Migran sobre el ERP real:** se aplican, se deshacen (rollback) y se vuelven a aplicar sin errores, y el seeder funciona. Aplica `oferta.propuestas_id`, que es NULL y tiene FK a `propuestas`. `alumno` añade `nif` (único) y `email`, y `empresas_id` admite NULL. Desaparecen las tildes. `curso_catalogo` gana familia profesional y nivel. Total del ejemplo: 1.480,00.
+> - ❌ **Rompe los tests del ERP (SQLite en memoria):** el índice `uq_nombre` está repetido en `unidad_servicio` y `tipo_iva`, y en SQLite el nombre de un índice es único en toda la base de datos. Cambiándolo, pasan los 487 tests.
+> - ❌ **Siguen o aparecen errores:**
+>   - `matriculacion` sigue con el UNIQUE `(id, alumno_id)`: la misma alumna entra dos veces en la misma edición;
+>   - `matriculacion.fecha_pago` y `material.fecha_entrega` han pasado a NOT NULL (en la 04 admitían NULL), así que no se puede matricular sin haber pagado ni prever un material sin haberlo entregado;
+>   - `linea_oferta.cantidad` sigue siendo INT y **redondea 7,5 a 8 sin avisar**;
+>   - `oferta.numero` es UNIQUE solo: una versión 2 en otra fila falla con 1062;
+>   - `curso_catalogo.nombre` sigue en 45, y `alumno.email` en 45 caracteres.
+> - ⚠️ **El seeder no se puede repetir con datos:** borra y vuelve a insertar, así que en cuanto hay ediciones u ofertas falla por las FK (1451) y lo esconde con `dd($e)`. Se arregla con `upsert`.
+> - ⚠️ **Detalles:**
+>   - las FK siguen en plural (`propuestas_id`…);
+>   - `persona_id_created` sigue siendo INT y sin FK;
+>   - el comentario de `propuestas_id` está copiado del de `encargos_id`;
+>   - los datos personales del alumno van en claro, cuando el ERP ya cifra los de `personas` (`App\Support\DatosPersonales`, migración `2026_11_25_120000`).
+> - ⚠️ **reliese/laravel:** la última versión es la v1.4.0 (2025-03); no declara Laravel 13, pero tampoco lo prohíbe. Sin `base_files`, SOBRESCRIBE los modelos: si se ejecuta sobre toda la base de datos, machaca los 46 modelos del ERP (`Empresa`, `Persona`, `Propuesta`…). Hay que limitarlo a las tablas de formación (`only` en `config/models.php`, o `--table=`). Además añade `doctrine/dbal` al `composer.json` del ERP.
 >
 > **Si eres Claude:** lee esto entero antes de proponer cambios. Comprueba en "Supuestos pendientes" si alguna duda ya tiene respuesta antes de volver a preguntarla. No repropongas lo que aparece en "Descartado".
 
@@ -59,6 +149,12 @@ Reglas acordadas con el usuario:
 | `CLAUDE.md` | Lo carga Claude Code al abrir el proyecto: reglas básicas y aviso de leer este documento |
 | `EXPLICACION.md` | El modelo paso a paso con un ejemplo: Backend, 30 alumnos, 2 grupos, 22.200 € |
 | `Jorge_modelo.sql` | **Modelo de datos del grupo**, creado por Jorge. Carga en MySQL 8.4 (Laragon), pero no en MariaDB, por `VISIBLE`; no importa, porque todo el grupo usa Laragon. Tiene los fallos A1 y A2 de la petición |
+| `Formacion_04.sql` | **Modelo del grupo vigente** (Jorge, 2026-11-24 tarde). Corrige la 03, pero quita `oferta.ref_erp`. Estado en la cabecera |
+| `herramientas/prueba_formacion_04.sql` | Prueba de la 04: el ejemplo de 1.480,00, la matrícula duplicada que entra sin error, y los errores 1048 y 1406 |
+| `Formacion_03.sql` | Versión anterior (Jorge, 2026-11-24). Rediseño sobre las tablas del ERP, con catálogo, ediciones e itinerarios |
+| `herramientas/prueba_formacion_03.sql` | Prueba de la 03: el ejemplo de 1.480,00 y los errores que siguen pendientes (1364 y 1062) |
+| `Formacion_02.sql` | Versión anterior (Jorge, 2026-11-20). Sustituye a `Jorge_modelo.sql`; presupuesto pasa a llamarse `oferta`. Estado de la petición en la cabecera |
+| `herramientas/prueba_formacion_02.sql` | Datos del presupuesto de ejemplo + la consulta que saca de `Formacion_02.sql` las líneas del `Documento` (agrupación con un solo IVA, con `FIRST_VALUE`). Se carga después del modelo, en la base desechable |
 | `PETICION_CAMBIOS_JORGE.md` | Petición de cambios mínimos a Jorge (2026-11-19; actualizada el 2026-11-20): 2 arreglos (tildes en `curso.nombre` y `AUTO_INCREMENT`) y 4 cambios para el `Documento` (IVA, unidad, cliente → `empresas`, `ref_erp` + `version`), más los estados iniciales y lo que queda para más adelante |
 | `EXPLICACION_2.md` | Explicaciones del 2026-11-19: interfaz frente a eventos, cómo el modelo se convierte en las líneas del `Documento`, tarifa frente a coste más margen, y los cuatro modos de precio que se plantearon en la v0.1 |
 
@@ -296,6 +392,19 @@ Pendiente de acordar con él: su `decidir()` crea un proyecto y un trabajo por c
   - usan SQLite en memoria; Laravel descubre solo los comandos de `app/Console/Commands` y los listeners de `app/Listeners`;
   - su batería tenía **1 prueba que ya fallaba antes de tocar nada**: `ConsultoriaAbiertaTest` › "dos empresas deciden independientemente...". Las otras 93 pasaban.
 
+### ⚠️ Revisión del 2026-11-23: el ERP retira formación Y la integración (PR #39, `feature/erp-sin-formacion`)
+
+Commit `276a408` de Javier, fusionado en `main` el 2026-11-23 (`01a8cf7`). Documentos: `AUDITORIA_LIMPIEZA.md`, `docs/ALCANCE_ERP_SIN_FORMACION.md` y `docs/INFORME_ENTREGA.md`.
+- **Retira todo lo de formación:** rutas, pantallas, modelos y seeders. La migración `2026_11_23_000001_retirar_formacion_del_erp` borra 15 tablas (`cursos`, `ediciones_curso`, `participantes_curso`, `inscripciones_edicion`, `edicion_docente`, `centros_formacion`, `integracion_formacion_documentos`…). Exige `ERP_RETIRAR_FORMACION=CONFIRMO_BORRADO` y es irreversible.
+- **También retira la integración:** `app/Contratos/ServicioGeneral/*`, `ServicioGeneralErp`, el simulador, `formacion:simular` y el listener `ComprobarEventosDelErp`. La "trampa ESTRICTO" de la sección 10 ya no aplica, pero **el contrato ya no está en el ERP**. **El 2026-11-24 el usuario decide que la interfaz sigue valiendo:** hay que restaurarla desde `276a408^` (ver cabecera). El simulador ya no hace falta: con formación dentro del ERP, el que manda documentos es el código real.
+- Su documentación dice que formación "se mantiene en **otra aplicación**". **Aclarado el 2026-11-23: formación NO será externa, será parte del ERP** (misma app y misma BD, como en la sección 5). Entrará por PR en ese repositorio; el usuario y Jorge llevan formación, y el usuario lleva además facturación del ERP (su plan personal está en `ERP_consultoria/rod_plan/`, excluido de git). Como el contrato ya no está en el ERP, habrá que decidir si se recupera o si formación usa directamente las tablas y servicios del ERP.
+- Se conservan `personas`, `usuarios`, `empresas`, los roles y los permisos (incluidos los antiguos de formación), `espacios` y `reservas_espacio`, y los tipos de proyecto de formación.
+- **`personas` no distingue docentes de alumnos:**
+  - `tipo_vinculacion` es texto libre, por defecto 'interno'; ni validación ni pantalla lo usan;
+  - `roles_persona` / `persona_rol` solo tienen roles de plantilla (Empleado, Comercial, Coordinador, Desarrollador, Responsable de proyecto…);
+  - el papel en un curso iba en `participantes_curso.rol_persona_id`, que se ha borrado;
+  - columnas útiles para docentes: `especialidad`, `coste_hora`, `empresa_empleadora_id`, `fecha_alta`, `fecha_baja`.
+
 ### Revisión del 2026-11-20 (copia local de `main`, sin hacer `fetch`)
 - **Javier (el desarrollador del ERP) ya ha integrado el contrato:**
   - `app/Contratos/ServicioGeneral/` es idéntico a `entrega_erp`;
@@ -368,7 +477,19 @@ Todo lo que inventa empieza por `SIM-`. Se borra entero cuando formación entre 
     4. pantallas.
 
     Un PR no borra el simulador: solo cambia los ficheros que toca. **⚠️ Trampa:** el listener del simulador (`ComprobarEventosDelErp`, con `ESTRICTO = true`) lanza una excepción con cualquier evento de origen `formacion` cuya referencia no haya mandado el simulador. Eso deshace la aceptación en el ERP. Por eso, **el PR que empiece a mandar documentos reales tiene que retirar ese listener**, o el simulador entero, acordándolo con Javier. `ContratoFormacionTest` usa el simulador: hay que adaptarlo para que pruebe el código real.
-0. **Con Jorge (2026-11-19):** que aplique `PETICION_CAMBIOS_JORGE.md`. Después, preparar la consulta que saca de sus tablas todos los campos del `Documento` (el equivalente a `v_lineas_contrato`) y probarla en la base de datos desechable. El "motor de precios" del punto 3 queda aparcado mientras los precios sean a mano.
+
+    **Pantallas (análisis del 2026-11-20).** Javier YA tiene pantallas de formación en el ERP (`routes/web.php`, prefijo `formacion`, permiso `permiso.operativo:cursos,...`): cursos, ediciones, personas por edición, sesiones y asistencia, centros de formación, documentos y expedientes; y en `routes/logistica.php`, recursos y reservas.
+    - **A. Independientes del ERP y sin choque con Javier (empezar por aquí):**
+      - catálogo de servicios (`servicio` + `unidad_servicio`);
+      - editor de oferta en borrador (cabecera + líneas a mano, subtotales por IVA);
+      - vista previa "lo que recibirá el ERP" (la consulta de `herramientas/prueba_formacion_02.sql`);
+      - coste y margen de la oferta (`contrato_docencia` + `material` frente a `linea_oferta`), solo interno.
+    - **B. Independientes, pero duplican lo de Javier (esperar a la decisión de la issue):** cursos/módulos, alumnos/matrículas, docentes, lugar.
+    - **C. No hacer:** login, usuarios y empleados (los pone el ERP); clientes (el maestro es `empresas`; como mucho, rellenar `referencia_externa`). Estados, IVA y unidades van en seeders.
+    - **D. Dependen del ERP (PR 2 y 3):** enviar, reenviar o anular la oferta; Aceptado/Rechazado por eventos; pago de matrícula; elegir la empresa del cliente.
+    - **Dónde programarlas:** `plan_consenso` no es una aplicación Laravel. Lo recomendado es una rama del repositorio del ERP (su layout, login y permisos), pero sigue la regla de "solo lectura" hasta que el usuario diga que trabaja en su rama. La alternativa es un Laravel provisional en `plan_consenso`.
+    - **Siguientes pasos ofrecidos:** el mensaje a Jorge con lo que falta de `Formacion_02.sql` (ver cabecera), el texto de la issue para el ERP y el esbozo del editor de oferta (campos, botones, validaciones).
+0. **Con Jorge (2026-11-19):** que aplique `PETICION_CAMBIOS_JORGE.md`. **Hecho casi todo en `Formacion_02.sql` (2026-11-20); la consulta ya está en `herramientas/prueba_formacion_02.sql`. Quedan la longitud de `curso`, el tipo de `referencia_externa` y los estados del curso (ver cabecera).** Después, preparar la consulta que saca de sus tablas todos los campos del `Documento` (el equivalente a `v_lineas_contrato`) y probarla en la base de datos desechable. El "motor de precios" del punto 3 queda aparcado mientras los precios sean a mano.
 1. **Entregarle `entrega_erp/`**: copiar `app/` y `tests/` en su repositorio y registrar su implementación (ver su LEEME). Pasarle también `contrato_servicio_general.php`.
 2. **Él:** implementar `ServicioGeneral`, hacer los cambios de la sección 6 y rellenar los 3 métodos de las pruebas de contrato.
 3. **Formación:**
