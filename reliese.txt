@@ -1,0 +1,13 @@
+¿Quién ejecutaría composer require --dev reliese/laravel?
+
+(El comando es así: composer, sin php delante, y se escribe reliese).
+
+Lo ejecutaría quien quiera usar reliese, en su rama. Sería Jorge, en la suya. El problema es que modifica el composer.json y el composer.lock del ERP, que son de todo el equipo, y eso entraría en su PR.
+
+Mi recomendación es que no lo instale en el ERP. Hay una forma más limpia:
+1. Crear un proyecto de Laravel vacío aparte, solo para generar los modelos.
+2. Instalar reliese allí y conectarlo a una base de datos de pruebas donde se hayan ejecutado las migraciones.
+3. Generar los modelos solo de las tablas de formación.
+4. Copiar esas 18 clases a app/Models del ERP, en su rama.
+
+Así el ERP no recibe dependencias nuevas, y no hay riesgo de que reliese sobrescriba los 46 modelos que ya tiene el ERP (Empresa, Persona, Propuesta…). Ese riesgo es el aviso más importante del apartado 4.
