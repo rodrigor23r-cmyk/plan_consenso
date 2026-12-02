@@ -60,6 +60,22 @@ Una prueba de PHPUnit que cree la oferta PRL de ejemplo y compruebe el total de 
 - **El comentario de `propuestas_id`** está copiado del de `encargos_id`.
 - **Los datos personales del alumno** (NIF, email, dirección) van en claro, y el ERP ya cifra los de `personas` desde el 25 de noviembre (`App\Support\DatosPersonales`). Conviene seguir el mismo criterio.
 
+## El test de ejemplo
+
+Te adjunto también `FormacionEsquemaTest.php`, con cinco tests para tu primera issue.
+
+**Dónde va:** en `tests/Feature/` del ERP.
+
+**Cómo se ejecuta:** con `php artisan test --filter=Formacion`. Funciona tal cual, porque los tests del ERP usan SQLite en memoria y aplican todas las migraciones.
+
+**Qué vas a ver con tus migraciones actuales:**
+- falla el test de la matrícula duplicada;
+- el `dd($e)` del seeder **detiene todos los tests**, no solo el suyo.
+
+**Con los arreglos de los pasos 1 y 2,** pasan los cinco.
+
+**Ojo: SQLite no es MySQL.** No comprueba la longitud de los VARCHAR, y en una columna INT guarda 7,5 tal cual. Por eso el test de la cantidad pasa aunque la columna siga siendo INT. Esos casos los comprueba el script SQL de abajo, en MySQL.
+
 ## El script de pruebas
 
 Te adjunto `prueba_migraciones_jorge.sql`, el script con el que he hecho las pruebas.

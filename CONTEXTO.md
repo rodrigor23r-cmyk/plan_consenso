@@ -9,7 +9,16 @@
 > - cómo se prueba todo;
 > - lo que queda pendiente.
 >
-> Última actualización: 2026-11-24.
+> Última actualización: 2026-12-02.
+>
+> **2026-12-02: PR #155 de Jorge y DECISIONES DE INTEGRACIÓN (fase 2).** El modelo vigente es la PR #155 del ERP (revisada: CI verde, 672 tests, MySQL 10/10; falta pasar los casts de dinero de `float` a `decimal:2`). Las versiones anteriores están en `antiguo/`. Criterios del usuario: 1) **mínima fricción** entre el ERP y formación; 2) **Jorge es el dueño de formación**, y lo que el ERP haga de formación por su cuenta se corrige. Decisiones:
+> - **D1:** formación crea la propuesta llamando a `GuardarPropuestaService::crear()` del ERP (conceptos = ediciones, partidas = líneas, `es_formacion => true`) y guarda el id en `oferta.propuestas_id`. **El contrato v0.5 y el simulador quedan como referencia; ya no se usan.**
+> - **D2:** **un solo tipo de IVA por oferta** (0, 4, 10 o 21; fuera el 5 %), porque la propuesta del ERP tiene el IVA en la cabecera. Para mezclar tipos, dos ofertas. Se puede deshacer: la factura del ERP ya admite IVA por línea.
+> - **D3:** versión 2 de una oferta: si la propuesta está en borrador → `actualizar()` sobre la misma; si ya se presentó → `crear()` una nueva y cancelar la anterior (el ERP **no tiene operación para cancelar**: se le pide a Javier); con un encargo aceptado → no se permite.
+> - **D4:** la UI de formación que Javier añadió a las propuestas (#133) se quita; la columna `propuestas.es_formacion` se queda y solo la pone formación; se quita la plantilla JS "Formación corporativa"; el ERP no deja editar desde su formulario las propuestas con `es_formacion = 1` (en el controlador, no en `PoliticaEdicionPropuesta`).
+> - **D5:** presentar, aceptar y rechazar siguen en el ERP.
+>
+> Detalle, pros y contras y mensaje a Javier (peticiones P1-P5): `bandeja/2026-12-02_fase2_acuerdo_con_javier.md`. Fase 1 (catálogos en una migración, sin el 5 %): `bandeja/2026-12-02_fase1_catalogos_en_produccion.md`.
 >
 > **⚠️ CAMBIO DE RUMBO (2026-11-19).** Formación es un trabajo **en grupo**, y el modelo de datos lo ha creado **Jorge** (`Jorge_modelo.sql`). El usuario se adapta a él.
 > - **Precios escritos a mano en cada línea** (`linea_presupuesto.precio_unitario`). La tarifa por alumno, el reparto y el mínimo de las secciones 3 y 4 quedan **aparcados**.
@@ -148,13 +157,9 @@ Reglas acordadas con el usuario:
 | `CONTEXTO.md` | Este documento |
 | `CLAUDE.md` | Lo carga Claude Code al abrir el proyecto: reglas básicas y aviso de leer este documento |
 | `EXPLICACION.md` | El modelo paso a paso con un ejemplo: Backend, 30 alumnos, 2 grupos, 22.200 € |
-| `Jorge_modelo.sql` | **Modelo de datos del grupo**, creado por Jorge. Carga en MySQL 8.4 (Laragon), pero no en MariaDB, por `VISIBLE`; no importa, porque todo el grupo usa Laragon. Tiene los fallos A1 y A2 de la petición |
-| `Formacion_04.sql` | **Modelo del grupo vigente** (Jorge, 2026-11-24 tarde). Corrige la 03, pero quita `oferta.ref_erp`. Estado en la cabecera |
-| `herramientas/prueba_formacion_04.sql` | Prueba de la 04: el ejemplo de 1.480,00, la matrícula duplicada que entra sin error, y los errores 1048 y 1406 |
-| `Formacion_03.sql` | Versión anterior (Jorge, 2026-11-24). Rediseño sobre las tablas del ERP, con catálogo, ediciones e itinerarios |
-| `herramientas/prueba_formacion_03.sql` | Prueba de la 03: el ejemplo de 1.480,00 y los errores que siguen pendientes (1364 y 1062) |
-| `Formacion_02.sql` | Versión anterior (Jorge, 2026-11-20). Sustituye a `Jorge_modelo.sql`; presupuesto pasa a llamarse `oferta`. Estado de la petición en la cabecera |
-| `herramientas/prueba_formacion_02.sql` | Datos del presupuesto de ejemplo + la consulta que saca de `Formacion_02.sql` las líneas del `Documento` (agrupación con un solo IVA, con `FIRST_VALUE`). Se carga después del modelo, en la base desechable |
+| **Modelo vigente** | Las migraciones, el seeder y los modelos de la **PR #155 del ERP** (rama `feature/issue-131-formacion-modelo-migracion`, Jorge, 2026-12-02). Ya no hay copia vigente en este proyecto |
+| `herramientas/prueba_migraciones_jorge.sql` | Prueba en MySQL de las migraciones de formación (10 casos). Sigue valiendo para la PR #155: da 10 de 10 |
+| `antiguo/` | **Versiones anteriores del modelo de formación**, solo como historial: `Jorge_modelo.sql` (2026-11-19), `Formacion_02.sql` (2026-11-20), `Formacion_03.sql` y `Formacion_04.sql` (2026-11-24), `migraciones_2026-11-26/` (las 18 migraciones y el seeder que sustituye la PR #155) y `herramientas/prueba_formacion_0{2,3,4}.sql`. Lo que se dice de cada una en la cabecera y en el historial sigue siendo cierto; solo ha cambiado la ruta |
 | `PETICION_CAMBIOS_JORGE.md` | Petición de cambios mínimos a Jorge (2026-11-19; actualizada el 2026-11-20): 2 arreglos (tildes en `curso.nombre` y `AUTO_INCREMENT`) y 4 cambios para el `Documento` (IVA, unidad, cliente → `empresas`, `ref_erp` + `version`), más los estados iniciales y lo que queda para más adelante |
 | `EXPLICACION_2.md` | Explicaciones del 2026-11-19: interfaz frente a eventos, cómo el modelo se convierte en las líneas del `Documento`, tarifa frente a coste más margen, y los cuatro modos de precio que se plantearon en la v0.1 |
 
@@ -529,7 +534,7 @@ $my = 'C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin'
 ```
 - `--mysqlx=OFF` apaga el protocolo X, que usa su propio puerto (33060). Si no, puede chocar con el MySQL de Laragon.
 - El directorio de datos antiguo de MariaDB (`C:\temp\mdb_prueba`) no sirve para MySQL: se puede borrar.
-- `Jorge_modelo.sql` crea su propio esquema (`modelo`), así que se carga sin indicar base de datos: `-e "source Jorge_modelo.sql"`.
+- `antiguo/Jorge_modelo.sql` crea su propio esquema (`modelo`), así que se carga sin indicar base de datos: `-e "source antiguo/Jorge_modelo.sql"`.
 
 Tres trampas de PowerShell 5.1 que esta receta ya evita:
 - **Argumentos con puntos:** PowerShell parte en dos los argumentos que empiezan por `-` y llevan puntos (`-h127.0.0.1` llega como `-h127`). Por eso va `-h 127.0.0.1`, separado, y los demás entre comillas.

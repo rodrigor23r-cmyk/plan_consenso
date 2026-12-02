@@ -11,7 +11,7 @@ Proyecto PHP + Laravel + Blade + MySQL. Entorno local: **Laragon** (MySQL 8.4.3,
 
 ## Reglas que nunca se olvidan
 
-- **El modelo de datos del grupo es el de Jorge** (`Formacion_04.sql` desde el 2026-11-24; antes `Formacion_03.sql`, `Formacion_02.sql` y `Jorge_modelo.sql`), con precios a mano por línea. El usuario se adapta a él. A Jorge solo se le piden cambios mínimos (`PETICION_CAMBIOS_JORGE.md`); el resto se mejora al integrar el módulo en el ERP. `modelo_presupuestos.sql` queda como referencia.
+- **El modelo de datos del grupo es el de Jorge,** con precios a mano por línea. Desde el 2026-12-02 vive en el ERP: migraciones, seeder y modelos de la PR #155 (rama `feature/issue-131-formacion-modelo-migracion`). Las versiones anteriores (`Jorge_modelo.sql`, `Formacion_02/03/04.sql` y las migraciones del 2026-11-26) están en `antiguo/`, solo como historial. El usuario se adapta a él. A Jorge solo se le piden cambios mínimos (`PETICION_CAMBIOS_JORGE.md`); el resto se mejora al integrar el módulo en el ERP. `modelo_presupuestos.sql` queda como referencia.
 
 - **Formación es del usuario.** El ERP (`C:\Users\CursoT\proyectos\proyecto_practicas\escuela\ERP_consultoria`) es de otro desarrollador. Ese ERP presupuesta, factura y cobra.
 - **El repositorio del ERP NO se toca: solo se lee.** Para probar algo contra él, se usa una copia temporal.
