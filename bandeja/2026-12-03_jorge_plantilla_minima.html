@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jorge: la tabla que une cursos y servicios, en versión mínima (2026-12-03)</title>
+<style>
+:root {
+  --texto: #1f2328;
+  --suave: #59636e;
+  --fondo: #ffffff;
+  --fondo-codigo: #f6f8fa;
+  --borde: #d1d9e0;
+  --enlace: #0969da;
+  --aviso-fondo: #fff8c5;
+  --aviso-borde: #d4a72c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 2rem 1.5rem 4rem;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--fondo);
+}
+header h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; }
+.nota { color: var(--suave); font-size: .9rem; margin-top: 0; }
+h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .3rem; border-bottom: 1px solid var(--borde); }
+h3 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+h2, h3 { scroll-margin-top: 1rem; }
+.ancla { visibility: hidden; text-decoration: none; color: var(--suave); font-weight: normal; }
+h2:hover .ancla, h3:hover .ancla { visibility: visible; }
+a { color: var(--enlace); }
+p, ul, ol { margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+li > ul, li > ol { margin: .25rem 0 .5rem; }
+hr { border: 0; border-top: 2px solid var(--borde); margin: 3rem 0; }
+
+code {
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: .9em;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  padding: .1em .35em;
+}
+pre {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--enlace);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+  tab-size: 4;
+  margin: 0 0 1rem;
+}
+pre code { background: none; border: 0; padding: 0; font-size: .85rem; white-space: pre; }
+pre code.language-powershell, pre code.language-sql { font-weight: 600; }
+
+.tabla { overflow-x: auto; margin: 0 0 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border: 1px solid var(--borde); padding: .45rem .7rem; text-align: left; vertical-align: top; }
+th { background: var(--fondo-codigo); }
+tr:nth-child(even) td { background: #fbfcfd; }
+
+blockquote.aviso {
+  margin: 0 0 1rem;
+  padding: .75rem 1rem;
+  background: var(--aviso-fondo);
+  border-left: 4px solid var(--aviso-borde);
+  border-radius: 4px;
+}
+blockquote.aviso p:last-child { margin-bottom: 0; }
+
+.indice {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: .75rem 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+.indice h2 { font-size: 1.1rem; margin: 0 0 .5rem; border: 0; padding: 0; }
+.indice ol { margin: 0; padding-left: 1.5rem; }
+.arriba { margin-top: 3rem; text-align: right; font-size: .9rem; }
+
+@media print {
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  .indice, .arriba, .ancla { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; border-left-width: 2px; }
+  pre code { white-space: pre-wrap; }
+  h2, h3 { break-after: avoid; }
+  pre, table { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+
+</style>
+</head>
+<body>
+<header>
+<h1>Jorge: la tabla que une cursos y servicios, en versión mínima (2026-12-03)</h1>
+<p class="nota">Versión en HTML de <code>bandeja/2026-12-03_jorge_plantilla_minima.md</code>. Para copiar un bloque de código, selecciónalo con el ratón y pulsa Ctrl+C.</p>
+</header>
+<nav class="indice" aria-label="Índice">
+<h2 class="sin-ancla">Índice</h2>
+<ol>
+<li><a href="#que-es-la-plantilla">Qué es la plantilla</a></li>
+<li><a href="#lo-demas-puede-esperar">Lo demás puede esperar</a></li>
+<li><a href="#paso-1-issue-aviso-y-rama">Paso 1: issue, aviso y rama</a></li>
+<li><a href="#paso-2-la-migracion">Paso 2: la migración</a></li>
+<li><a href="#paso-3-el-modelo">Paso 3: el modelo</a></li>
+<li><a href="#paso-4-la-relacion-en-el-curso">Paso 4: la relación en el curso</a></li>
+<li><a href="#paso-5-el-test">Paso 5: el test</a></li>
+<li><a href="#paso-6-probar">Paso 6: probar</a></li>
+<li><a href="#paso-7-commit-push-y-pr">Paso 7: commit, push y PR</a></li>
+<li><a href="#despues-rellenar-plantillas">Después: rellenar plantillas</a></li>
+<li><a href="#si-algo-falla">Si algo falla</a></li>
+</ol>
+</nav>
+<main>
+<p>Hola, Jorge. Este es el camino corto: <strong>una sola PR</strong> con el código justo para tener la plantilla de servicios de cada curso. Son 4 ficheros y unas 90 líneas, casi todas para copiar y pegar.</p>
+<p><strong>Está probado</strong> en una copia del ERP:</p>
+<ul>
+<li>la suite completa da 0 fallos;</li>
+<li>funciona tanto si ya hiciste las PR 1 y 2 del documento largo como si no;</li>
+<li>en MySQL 8.4: migrar, deshacer y volver a migrar funciona.</li>
+</ul>
+<h2 id="que-es-la-plantilla">Qué es la plantilla <a class="ancla" href="#que-es-la-plantilla" aria-label="Enlace a esta sección">#</a></h2>
+<p>La tabla <code>curso_servicio</code> dice qué servicios lleva normalmente cada curso. Por ejemplo, Impresión 3D lleva Docencia, Impresora 3D (5 unidades) y Filamento. Más adelante, la pantalla de oferta la usará para crear sola las líneas de la oferta.</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Columna</th>
+<th>Qué guarda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curso_catalogo_id</code></td>
+<td>El curso</td>
+</tr>
+<tr>
+<td><code>servicio_id</code></td>
+<td>El servicio</td>
+</tr>
+<tr>
+<td><code>obligatorio</code></td>
+<td>Sí o no (por defecto, sí). Si es sí, el comercial no podrá quitar la línea</td>
+</tr>
+<tr>
+<td><code>cantidad_defecto</code></td>
+<td>Solo para la unidad <code>ud</code>; por ejemplo, 5 impresoras. En las demás unidades, vacía</td>
+</tr>
+<tr>
+<td><code>por_consumo</code></td>
+<td>Sí o no (por defecto, no). Si es sí, la línea se factura según lo que se consuma de verdad</td>
+</tr>
+<tr>
+<td><code>orden</code></td>
+<td>El orden de las líneas</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="lo-demas-puede-esperar">Lo demás puede esperar <a class="ancla" href="#lo-demas-puede-esperar" aria-label="Enlace a esta sección">#</a></h2>
+<p>El documento largo (<a href="2026-12-03_jorge_primeros_pasos.html"><code>2026-12-03_jorge_primeros_pasos.md</code></a>) sigue valiendo como referencia, pero <strong>nada de allí hace falta para esto</strong>:</p>
+<ul>
+<li><strong>PR 1 (catálogos en una migración):</strong> hace falta antes de instalar en un servidor real. En desarrollo, el seeder sigue funcionando.</li>
+<li><strong>PR 2 (casts, retirar tablas, columnas nuevas):</strong> hace falta antes de empezar la pantalla de oferta.</li>
+<li><strong>PR 3:</strong> esta versión mínima la <strong>sustituye</strong>.</li>
+</ul>
+<hr />
+<h2 id="paso-1-issue-aviso-y-rama">Paso 1: issue, aviso y rama <a class="ancla" href="#paso-1-issue-aviso-y-rama" aria-label="Enlace a esta sección">#</a></h2>
+<ol>
+<li>En GitHub, crea la issue con la plantilla de siempre. Título: <code>Formación: plantilla de servicios por curso</code>. Apunta su número: aquí aparece como <strong>NNN</strong>.</li>
+<li>Avisa a Javier: &quot;Voy a añadir una tabla nueva, <code>curso_servicio</code>. Issue #NNN.&quot;</li>
+<li>En PowerShell, dentro de la carpeta del ERP:</li>
+</ol>
+<pre><code class="language-powershell">git switch main
+git pull
+git switch -c feature/issue-NNN-formacion-plantilla-curso
+</code></pre>
+<h2 id="paso-2-la-migracion">Paso 2: la migración <a class="ancla" href="#paso-2-la-migracion" aria-label="Enlace a esta sección">#</a></h2>
+<pre><code class="language-powershell">php artisan make:migration create_curso_servicio_table
+</code></pre>
+<p>Abre el fichero que ha creado en <code>database/migrations</code>, borra su contenido y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+// Plantilla: qué servicios lleva normalmente cada curso del catálogo.
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('curso_servicio', function (Blueprint $table) {
+            $table-&gt;id();
+            $table-&gt;foreignId('curso_catalogo_id')-&gt;constrained('curso_catalogo');
+            $table-&gt;foreignId('servicio_id')-&gt;constrained('servicio');
+            $table-&gt;boolean('obligatorio')-&gt;default(true);
+            $table-&gt;decimal('cantidad_defecto', 10, 2)-&gt;nullable(); // solo para la unidad &quot;ud&quot;
+            $table-&gt;boolean('por_consumo')-&gt;default(false);
+            $table-&gt;unsignedSmallInteger('orden')-&gt;default(0);
+            $table-&gt;timestamps();
+
+            $table-&gt;unique(['curso_catalogo_id', 'servicio_id']); // un servicio, una vez por curso
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('curso_servicio');
+    }
+};
+</code></pre>
+<p>Dos atajos de Laravel que ahorran líneas (el resto del ERP también los usa):</p>
+<ul>
+<li><strong><code>foreignId(...)-&gt;constrained(...)</code></strong> crea en una sola línea la columna, su índice y la FK.</li>
+<li><strong><code>unique([...])</code></strong> impide meter el mismo servicio dos veces en un curso.</li>
+</ul>
+<h2 id="paso-3-el-modelo">Paso 3: el modelo <a class="ancla" href="#paso-3-el-modelo" aria-label="Enlace a esta sección">#</a></h2>
+<p>Crea el fichero <code>app/Models/CursoServicio.php</code> y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+// Una fila de la plantilla de un curso: un servicio que el curso lleva normalmente.
+class CursoServicio extends Model
+{
+    protected $table = 'curso_servicio';
+
+    protected $fillable = ['curso_catalogo_id', 'servicio_id', 'obligatorio', 'cantidad_defecto', 'por_consumo', 'orden'];
+
+    protected $casts = [
+        'obligatorio' =&gt; 'bool',
+        'cantidad_defecto' =&gt; 'decimal:2',
+        'por_consumo' =&gt; 'bool',
+    ];
+
+    public function servicio()
+    {
+        return $this-&gt;belongsTo(Servicio::class);
+    }
+}
+</code></pre>
+<p>Los <code>$casts</code> hacen que <code>obligatorio</code> y <code>por_consumo</code> se lean como <code>true</code> o <code>false</code>, y la cantidad como texto exacto (<code>&quot;5.00&quot;</code>), nunca como <code>float</code>.</p>
+<h2 id="paso-4-la-relacion-en-el-curso">Paso 4: la relación en el curso <a class="ancla" href="#paso-4-la-relacion-en-el-curso" aria-label="Enlace a esta sección">#</a></h2>
+<p>Abre <code>app/Models/CursoCatalogo.php</code> y, al final, <strong>antes de la última <code>}</code></strong>, añade:</p>
+<pre><code class="language-php">	public function curso_servicios()
+	{
+		return $this-&gt;hasMany(CursoServicio::class)-&gt;orderBy('orden');
+	}
+</code></pre>
+<p>Con esto, <code>$curso-&gt;curso_servicios</code> devuelve la plantilla del curso, ya ordenada.</p>
+<h2 id="paso-5-el-test">Paso 5: el test <a class="ancla" href="#paso-5-el-test" aria-label="Enlace a esta sección">#</a></h2>
+<p>Crea el fichero <code>tests/Feature/FormacionPlantillaCursoTest.php</code> y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+namespace Tests\Feature;
+
+use App\Models\CursoCatalogo;
+use App\Models\CursoServicio;
+use App\Models\Servicio;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class FormacionPlantillaCursoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_un_curso_tiene_su_plantilla_de_servicios(): void
+    {
+        // Las filas de catálogo que hacen falta. Si ya existen, no hace nada.
+        DB::table('familia_profesional')-&gt;insertOrIgnore(['id' =&gt; 99, 'codigo' =&gt; '-', 'nombre' =&gt; 'Otros']);
+        DB::table('nivel_curso')-&gt;insertOrIgnore(['id' =&gt; 0, 'codigo' =&gt; '-']);
+        DB::table('unidad_servicio')-&gt;insertOrIgnore([['id' =&gt; 1, 'codigo' =&gt; 'hora'], ['id' =&gt; 7, 'codigo' =&gt; 'ud']]);
+
+        $curso = CursoCatalogo::create(['familia_profesional_id' =&gt; 99, 'nivel_curso_id' =&gt; 0, 'nombre' =&gt; 'Impresión 3D', 'descripcion' =&gt; 'Prueba', 'horas' =&gt; 50]);
+        $docencia = Servicio::create(['unidad_servicio_id' =&gt; 1, 'nombre' =&gt; 'Docencia', 'descripcion' =&gt; 'Prueba', 'propio' =&gt; true]);
+        $impresora = Servicio::create(['unidad_servicio_id' =&gt; 7, 'nombre' =&gt; 'Impresora 3D', 'descripcion' =&gt; 'Prueba', 'propio' =&gt; true]);
+
+        CursoServicio::create(['curso_catalogo_id' =&gt; $curso-&gt;id, 'servicio_id' =&gt; $impresora-&gt;id, 'cantidad_defecto' =&gt; 5, 'orden' =&gt; 2]);
+        CursoServicio::create(['curso_catalogo_id' =&gt; $curso-&gt;id, 'servicio_id' =&gt; $docencia-&gt;id, 'orden' =&gt; 1]);
+
+        $plantilla = $curso-&gt;curso_servicios;
+
+        $this-&gt;assertSame(['Docencia', 'Impresora 3D'], $plantilla-&gt;pluck('servicio.nombre')-&gt;all());
+        $this-&gt;assertNull($plantilla[0]-&gt;cantidad_defecto);
+        $this-&gt;assertSame('5.00', $plantilla[1]-&gt;cantidad_defecto);
+        $this-&gt;assertTrue($plantilla[1]-&gt;obligatorio);  // valor por defecto
+        $this-&gt;assertFalse($plantilla[1]-&gt;por_consumo); // valor por defecto
+
+        // Un servicio no puede estar dos veces en el mismo curso.
+        $this-&gt;expectException(QueryException::class);
+        CursoServicio::create(['curso_catalogo_id' =&gt; $curso-&gt;id, 'servicio_id' =&gt; $docencia-&gt;id]);
+    }
+}
+</code></pre>
+<p><strong>Qué comprueba:</strong></p>
+<ul>
+<li>la plantilla sale en orden (la docencia se guardó la segunda, pero sale la primera);</li>
+<li>la cantidad se guarda bien;</li>
+<li>los valores por defecto se aplican;</li>
+<li>no se puede repetir un servicio en el mismo curso.</li>
+</ul>
+<p>Las tres líneas de <code>insertOrIgnore</code> hacen que el test funcione tanto si ya tienes los catálogos en una migración como si no.</p>
+<h2 id="paso-6-probar">Paso 6: probar <a class="ancla" href="#paso-6-probar" aria-label="Enlace a esta sección">#</a></h2>
+<pre><code class="language-powershell">php artisan test --filter=FormacionPlantillaCursoTest
+</code></pre>
+<p>Tiene que salir <strong>1 passed</strong>.</p>
+<pre><code class="language-powershell">php artisan test
+</code></pre>
+<p>Tarda un par de minutos. En la última línea <strong>no puede haber ningún <code>failed</code></strong>.</p>
+<p>Los tests usan una base de datos SQLite en memoria: <strong>no tocan tu MySQL</strong>.</p>
+<h2 id="paso-7-commit-push-y-pr">Paso 7: commit, push y PR <a class="ancla" href="#paso-7-commit-push-y-pr" aria-label="Enlace a esta sección">#</a></h2>
+<pre><code class="language-powershell">git add app/Models database/migrations tests/Feature/FormacionPlantillaCursoTest.php
+git status
+</code></pre>
+<p>Debe mostrar exactamente:</p>
+<ul>
+<li>3 ficheros nuevos (<code>new file</code>): la migración, <code>CursoServicio.php</code> y el test;</li>
+<li>1 modificado (<code>modified</code>): <code>CursoCatalogo.php</code>.</li>
+</ul>
+<p>Si sale algo más, no lo subas: pregunta.</p>
+<pre><code class="language-powershell">git commit -m &quot;feat(formacion): plantilla de servicios por curso (#NNN)&quot;
+git push -u origin feature/issue-NNN-formacion-plantilla-curso
+</code></pre>
+<p>En GitHub, pulsa <strong>Compare &amp; pull request</strong>.</p>
+<ul>
+<li><strong>Descripción:</strong>
+<pre><code class="language-markdown">Closes #NNN
+
+Tabla `curso_servicio` (plantilla de servicios de cada curso), modelo `CursoServicio`
+y relación `curso_servicios()` en `CursoCatalogo`. 1 test.
+</code></pre>
+</li>
+<li><strong>Revisor:</strong> otra persona del grupo, <strong>no tú</strong>.</li>
+<li><strong>Espera a que el CI salga en verde.</strong></li>
+</ul>
+<hr />
+<h2 id="despues-rellenar-plantillas">Después: rellenar plantillas <a class="ancla" href="#despues-rellenar-plantillas" aria-label="Enlace a esta sección">#</a></h2>
+<p>Cuando la PR esté fusionada:</p>
+<pre><code class="language-powershell">git switch main
+git pull
+php artisan migrate
+</code></pre>
+<p>Hasta que haya una pantalla de catálogo, las plantillas se rellenan en HeidiSQL. Por ejemplo, para el curso de Impresión 3D (Docencia, 5 impresoras y filamento por consumo):</p>
+<pre><code class="language-sql">INSERT INTO curso_servicio (curso_catalogo_id, servicio_id, orden, cantidad_defecto, por_consumo) VALUES
+(3, 1, 1, NULL, 0),
+(3, 8, 2, 5, 0),
+(3, 9, 3, NULL, 1);
+</code></pre>
+<p>Los números 3, 1, 8 y 9 son de ejemplo: pon los <code>id</code> de tu curso y tus servicios, que tienen que existir antes. <code>obligatorio</code> no se escribe porque por defecto ya es &quot;sí&quot;.</p>
+<h2 id="si-algo-falla">Si algo falla <a class="ancla" href="#si-algo-falla" aria-label="Enlace a esta sección">#</a></h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNIQUE constraint failed</code> o <code>Duplicate entry</code> en <code>curso_servicio</code></td>
+<td>Ese servicio ya está en la plantilla de ese curso. Es lo esperado</td>
+</tr>
+<tr>
+<td><code>FOREIGN KEY constraint failed</code> o <code>Cannot add or update a child row</code></td>
+<td>El curso o el servicio no existe: revisa los <code>id</code></td>
+</tr>
+<tr>
+<td>Cualquier otro</td>
+<td>No sigas: pregunta</td>
+</tr>
+</tbody>
+</table></div>
+
+</main>
+<p class="arriba"><a href="#">Volver arriba</a></p>
+</body>
+</html>

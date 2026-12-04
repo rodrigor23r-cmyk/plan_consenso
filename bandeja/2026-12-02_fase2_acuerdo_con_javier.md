@@ -1,5 +1,7 @@
 # Fase 2: acuerdo entre formación y el ERP (2026-12-02)
 
+> **SUSTITUIDO el 2026-12-03** por `2026-12-03_formacion_erp_solucion.md` y los documentos personales (`_para_javier`, `_para_jorge`, `_para_rodrigo`). El mensaje a Javier de este documento **no se envió**. El cambio principal es que el cliente quiere el IVA por servicio, así que D2 queda anulada. D1, D3, D4 y D5 siguen valiendo, con un concepto por servicio en vez de uno por edición.
+
 Este documento recoge las decisiones de la fase 2, por qué se han tomado, qué se gana y qué se pierde con cada una, el mensaje para Javier y cómo cambian las fases siguientes.
 
 **Criterios con los que se ha decidido, por orden:**

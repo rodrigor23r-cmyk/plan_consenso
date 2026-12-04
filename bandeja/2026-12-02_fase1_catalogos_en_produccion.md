@@ -1,5 +1,7 @@
 # Fase 1: que los catálogos de formación existan en una instalación real
 
+> **SUSTITUIDO el 2026-12-03** por `2026-12-03_jorge_primeros_pasos.md` (PR 1). Allí está el mismo trabajo, más detallado y con una corrección: `up()` y `down()` van dentro de `DB::transaction`. Sin ella, un `down()` que choca con una FK deja vacías las tablas que ya había borrado (comprobado en MySQL 8.4).
+
 Hola, Jorge. Esta es la siguiente issue después de fusionar la PR #155. Es corta, pero sin ella el módulo no funciona fuera de los tests.
 
 ## El problema

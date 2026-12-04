@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jorge: primeros pasos, uno a uno (2026-12-03)</title>
+<style>
+:root {
+  --texto: #1f2328;
+  --suave: #59636e;
+  --fondo: #ffffff;
+  --fondo-codigo: #f6f8fa;
+  --borde: #d1d9e0;
+  --enlace: #0969da;
+  --aviso-fondo: #fff8c5;
+  --aviso-borde: #d4a72c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 2rem 1.5rem 4rem;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--fondo);
+}
+header h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; }
+.nota { color: var(--suave); font-size: .9rem; margin-top: 0; }
+h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .3rem; border-bottom: 1px solid var(--borde); }
+h3 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+h2, h3 { scroll-margin-top: 1rem; }
+.ancla { visibility: hidden; text-decoration: none; color: var(--suave); font-weight: normal; }
+h2:hover .ancla, h3:hover .ancla { visibility: visible; }
+a { color: var(--enlace); }
+p, ul, ol { margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+li > ul, li > ol { margin: .25rem 0 .5rem; }
+hr { border: 0; border-top: 2px solid var(--borde); margin: 3rem 0; }
+
+code {
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: .9em;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  padding: .1em .35em;
+}
+pre {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--enlace);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+  tab-size: 4;
+  margin: 0 0 1rem;
+}
+pre code { background: none; border: 0; padding: 0; font-size: .85rem; white-space: pre; }
+pre code.language-powershell, pre code.language-sql { font-weight: 600; }
+
+.tabla { overflow-x: auto; margin: 0 0 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border: 1px solid var(--borde); padding: .45rem .7rem; text-align: left; vertical-align: top; }
+th { background: var(--fondo-codigo); }
+tr:nth-child(even) td { background: #fbfcfd; }
+
+blockquote.aviso {
+  margin: 0 0 1rem;
+  padding: .75rem 1rem;
+  background: var(--aviso-fondo);
+  border-left: 4px solid var(--aviso-borde);
+  border-radius: 4px;
+}
+blockquote.aviso p:last-child { margin-bottom: 0; }
+
+.indice {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: .75rem 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+.indice h2 { font-size: 1.1rem; margin: 0 0 .5rem; border: 0; padding: 0; }
+.indice ol { margin: 0; padding-left: 1.5rem; }
+.arriba { margin-top: 3rem; text-align: right; font-size: .9rem; }
+
+@media print {
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  .indice, .arriba, .ancla { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; border-left-width: 2px; }
+  pre code { white-space: pre-wrap; }
+  h2, h3 { break-after: avoid; }
+  pre, table { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+
+</style>
+</head>
+<body>
+<header>
+<h1>Jorge: primeros pasos, uno a uno (2026-12-03)</h1>
+<p class="nota">Versión en HTML de <code>bandeja/2026-12-03_jorge_primeros_pasos.md</code>. Para copiar un bloque de código, selecciónalo con el ratón y pulsa Ctrl+C.</p>
+</header>
+<nav class="indice" aria-label="Índice">
+<h2 class="sin-ancla">Índice</h2>
+<ol>
+<li><a href="#antes-de-empezar-solo-una-vez">Antes de empezar (solo una vez)</a></li>
+<li><a href="#pr-1-catalogos-en-una-migracion">PR 1: catálogos en una migración</a></li>
+<li><a href="#pr-2-ajustes-del-modelo-tras-las-decisiones-del-3-de-diciembre">PR 2: ajustes del modelo tras las decisiones del 3 de diciembre</a></li>
+<li><a href="#pr-3-plantilla-de-servicios-por-curso">PR 3: plantilla de servicios por curso</a></li>
+<li><a href="#despues-de-fusionar-tu-base-de-datos-de-trabajo">Después de fusionar: tu base de datos de trabajo</a></li>
+<li><a href="#si-algo-falla">Si algo falla</a></li>
+<li><a href="#y-despues">Y después</a></li>
+</ol>
+</nav>
+<main>
+<p>Hola, Jorge. Este documento explica, paso a paso y con el código completo, lo primero que hay que hacer en formación ahora que tu modelo está en <code>main</code> (PR #155). No depende de nadie: puedes empezar ya.</p>
+<p><strong>Qué sustituye:</strong></p>
+<ul>
+<li><strong>El documento de la fase 1</strong> (<code>2026-12-02_fase1_catalogos_en_produccion.md</code>): se incluye aquí como PR 1, con una mejora. La migración usa una transacción, para que un <code>down()</code> que falle no deje los catálogos a medio borrar.</li>
+<li><strong>La antigua &quot;fase 2&quot;</strong> ya no vale: el 3 de diciembre cambiaron las decisiones. El porqué está en <code>2026-12-03_formacion_erp_solucion.md</code> y el plan completo en <code>2026-12-03_para_jorge.md</code>.</li>
+</ul>
+<p><strong>Son tres PR, una detrás de otra:</strong></p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>PR</th>
+<th>Qué</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>Catálogos en una migración y borrar el seeder</td>
+<td>En una instalación real nadie ejecuta seeders: las tablas de catálogo quedarían vacías</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>Casts del dinero, retirar <code>material</code> y <code>contrato_docencia</code>, y añadir <code>linea_oferta.por_consumo</code> y <code>oferta.oferta_origen_id</code></td>
+<td>El dinero nunca en <code>float</code>, los recursos se gestionan en el ERP, liquidación por consumo y ofertas complementarias</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Tabla <code>curso_servicio</code>: la plantilla de servicios de cada curso. <strong>Sustituida</strong> por la versión mínima: <a href="2026-12-03_jorge_plantilla_minima.html"><code>2026-12-03_jorge_plantilla_minima.md</code></a></td>
+<td>Al elegir el curso, la oferta genera sola sus líneas con las cantidades calculadas. El comercial no tiene que acordarse de ninguna</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Está todo probado.</strong> Hice las tres PR en una copia del ERP:</p>
+<ul>
+<li>con las tres, la suite completa da 685 tests en verde, 1 saltado y 0 fallos;</li>
+<li>en MySQL 8.4: migrar, deshacer y volver a migrar funciona.</li>
+</ul>
+<hr />
+<h2 id="antes-de-empezar-solo-una-vez">Antes de empezar (solo una vez) <a class="ancla" href="#antes-de-empezar-solo-una-vez" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="a-una-base-de-datos-de-pruebas">A. Una base de datos de pruebas <a class="ancla" href="#a-una-base-de-datos-de-pruebas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Para probar las migraciones vas a migrar y deshacer cambios. <strong>Nunca lo hagas en la base de datos con la que trabajas.</strong> Crea una vacía:</p>
+<ol>
+<li>Laragon → botón <strong>Base de datos</strong> (abre HeidiSQL).</li>
+<li>Clic derecho en la conexión → <strong>Crear nuevo</strong> → <strong>Base de datos</strong>.</li>
+<li>Nombre: <code>erp_pruebas_jorge</code>. Cotejamiento: <code>utf8mb4_unicode_ci</code>.</li>
+</ol>
+<h3 id="b-como-apuntar-laravel-a-esa-base-de-datos-sin-tocar-el-env">B. Cómo apuntar Laravel a esa base de datos sin tocar el <code>.env</code> <a class="ancla" href="#b-como-apuntar-laravel-a-esa-base-de-datos-sin-tocar-el-env" aria-label="Enlace a esta sección">#</a></h3>
+<p>En una terminal <strong>PowerShell</strong>, dentro de la carpeta del ERP:</p>
+<pre><code class="language-powershell">$env:DB_DATABASE = 'erp_pruebas_jorge'
+$env:ERP_RETIRAR_FORMACION = 'CONFIRMO_BORRADO'
+php artisan db:show
+</code></pre>
+<p><strong>Comprueba que en la línea <code>Database</code> pone <code>erp_pruebas_jorge</code>.</strong> Si sale tu base de trabajo, ejecuta <code>php artisan config:clear</code> y repite <code>db:show</code>. <strong>No sigas hasta verlo bien.</strong></p>
+<ul>
+<li><code>DB_DATABASE</code> solo cambia la base de datos <strong>en esa ventana</strong>. Al cerrarla, todo vuelve a ser como siempre.</li>
+<li><code>ERP_RETIRAR_FORMACION</code> hace falta porque una migración antigua de Javier (la que retiró su formación, del 23 de noviembre) se niega a ejecutarse en una base de datos real sin esa confirmación. En una base vacía de pruebas no se pierde nada.</li>
+<li>Si usas la terminal de Laragon (cmd) en vez de PowerShell, se escribe <code>set DB_DATABASE=erp_pruebas_jorge</code>.</li>
+</ul>
+<p>Para volver a la normalidad, cierra la ventana o ejecuta:</p>
+<pre><code class="language-powershell">Remove-Item Env:\DB_DATABASE, Env:\ERP_RETIRAR_FORMACION
+</code></pre>
+<hr />
+<h2 id="pr-1-catalogos-en-una-migracion">PR 1: catálogos en una migración <a class="ancla" href="#pr-1-catalogos-en-una-migracion" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="por-que">Por qué <a class="ancla" href="#por-que" aria-label="Enlace a esta sección">#</a></h3>
+<p>Tus catálogos (estados, familias, niveles, tipos de IVA, unidades) solo los carga <code>FormacionInicialSeeder</code>. Pero <code>scripts/instalar.ps1</code>, <code>scripts/actualizar.ps1</code>, Docker y el CI <strong>solo ejecutan <code>php artisan migrate</code></strong>. En una instalación real esas 7 tablas quedan vacías, y la primera oferta falla porque no existe el estado 1 (BORRADOR).</p>
+<p>En el ERP, los datos fijos que el código necesita van dentro de una migración. Por ejemplo, <code>2026_11_13_093101_create_sistema_roles_acceso.php</code> crea los roles y los inserta. En Java sería meter los <code>INSERT</code> en un script de Flyway y no en un <code>data.sql</code> que solo se carga en desarrollo.</p>
+<h3 id="paso-1-1-partir-de-main-actualizado">Paso 1.1: partir de <code>main</code> actualizado <a class="ancla" href="#paso-1-1-partir-de-main-actualizado" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">git switch main
+git pull
+git status
+</code></pre>
+<p><code>git status</code> tiene que decir <code>nothing to commit, working tree clean</code>. Si muestra cambios, <strong>no sigas</strong>: guárdalos antes (<code>git stash</code>) o pregunta.</p>
+<h3 id="paso-1-2-crear-la-issue-en-github">Paso 1.2: crear la issue en GitHub <a class="ancla" href="#paso-1-2-crear-la-issue-en-github" aria-label="Enlace a esta sección">#</a></h3>
+<p>En <code>campusedx/ERP_consultoria</code> → <strong>Issues</strong> → <strong>New issue</strong>. Título: <code>Formación: cargar los catálogos en una migración</code>. Texto (es la plantilla de <code>REPARTO_TRABAJO_ERP.md</code>):</p>
+<pre><code class="language-markdown">### Objetivo
+Que los catálogos de formación (estado_curso, estado_matricula, estado_oferta, familia_profesional,
+nivel_curso, tipo_iva, unidad_servicio) existan en cualquier instalación. Hoy solo los carga un seeder,
+y instalar.ps1, actualizar.ps1, Docker y el CI solo ejecutan `migrate`.
+
+### Responsable
+Jorge
+
+### Archivos o módulos afectados
+- Migración nueva `cargar_catalogos_formacion` (solo datos)
+- Se borra `database/seeders/FormacionInicialSeeder.php`
+- `tests/Feature/FormacionEsquemaIssue131Test.php`
+
+### Criterios de aceptación
+- [ ] Una base de datos recién migrada tiene los catálogos (2, 3, 5, 26, 4, 4 y 7 filas).
+- [ ] `migrate:rollback` los quita y `migrate` los vuelve a poner.
+- [ ] Sin el tipo de IVA del 5 %.
+- [ ] Tests en verde (SQLite y MariaDB en el CI).
+- [ ] El PR está revisado por otra persona.
+</code></pre>
+<p>Apunta el número que le da GitHub. En este documento aparece como <strong>NNN</strong>.</p>
+<h3 id="paso-1-3-crear-la-rama">Paso 1.3: crear la rama <a class="ancla" href="#paso-1-3-crear-la-rama" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">git switch -c feature/issue-NNN-formacion-catalogos
+</code></pre>
+<p>(Cambia NNN por el número de la issue).</p>
+<h3 id="paso-1-4-crear-la-migracion">Paso 1.4: crear la migración <a class="ancla" href="#paso-1-4-crear-la-migracion" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>No edites las 18 migraciones de la #155:</strong> ya están en <code>main</code> y puede que se hayan ejecutado en alguna instalación. Una migración fusionada no se toca nunca; lo que cambie va en una nueva.</p>
+<pre><code class="language-powershell">php artisan make:migration cargar_catalogos_formacion
+</code></pre>
+<p>Crea <code>database/migrations/2026_12_XX_XXXXXX_cargar_catalogos_formacion.php</code> (con la fecha y hora de ese momento). Ábrelo, <strong>borra todo su contenido</strong> y pega esto:</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Datos fijos de los catálogos de formación.
+ * Van en una migración porque instalar.ps1, actualizar.ps1, Docker y el CI solo ejecutan `migrate`.
+ * Los ids son fijos: el código los usará (por ejemplo, estado_oferta 1 = BORRADOR).
+ */
+return new class extends Migration
+{
+    private const CATALOGOS = [
+        'estado_curso' =&gt; [
+            ['id' =&gt; 1, 'codigo' =&gt; 'ALTA'],
+            ['id' =&gt; 2, 'codigo' =&gt; 'BAJA'],
+        ],
+        'estado_matricula' =&gt; [
+            ['id' =&gt; 0, 'codigo' =&gt; 'EN CURSO'],
+            ['id' =&gt; 1, 'codigo' =&gt; 'ACEPTADA'],
+            ['id' =&gt; 2, 'codigo' =&gt; 'CANCELADA'],
+        ],
+        'estado_oferta' =&gt; [
+            ['id' =&gt; 1, 'codigo' =&gt; 'BORRADOR'],
+            ['id' =&gt; 2, 'codigo' =&gt; 'ENVIADO'],
+            ['id' =&gt; 3, 'codigo' =&gt; 'ACEPTADO'],
+            ['id' =&gt; 4, 'codigo' =&gt; 'RECHAZADO'],
+            ['id' =&gt; 5, 'codigo' =&gt; 'SUSTITUIDO'],
+        ],
+        'familia_profesional' =&gt; [
+            ['id' =&gt; 1, 'codigo' =&gt; 'AGA', 'nombre' =&gt; 'Agraria'],
+            ['id' =&gt; 2, 'codigo' =&gt; 'AFD', 'nombre' =&gt; 'Actividades Físicas y Deportivas'],
+            ['id' =&gt; 3, 'codigo' =&gt; 'ADG', 'nombre' =&gt; 'Administración y Gestión'],
+            ['id' =&gt; 4, 'codigo' =&gt; 'ARG', 'nombre' =&gt; 'Artes Gráficas'],
+            ['id' =&gt; 5, 'codigo' =&gt; 'ART', 'nombre' =&gt; 'Artes y Artesanías'],
+            ['id' =&gt; 6, 'codigo' =&gt; 'COM', 'nombre' =&gt; 'Comercio y Marketing'],
+            ['id' =&gt; 7, 'codigo' =&gt; 'EOC', 'nombre' =&gt; 'Edificación y Obra Civil'],
+            ['id' =&gt; 8, 'codigo' =&gt; 'ELE', 'nombre' =&gt; 'Electricidad y Electrónica'],
+            ['id' =&gt; 9, 'codigo' =&gt; 'ENA', 'nombre' =&gt; 'Energía y Agua'],
+            ['id' =&gt; 10, 'codigo' =&gt; 'FME', 'nombre' =&gt; 'Fabricación Mecánica'],
+            ['id' =&gt; 11, 'codigo' =&gt; 'HOT', 'nombre' =&gt; 'Hostelería y Turismo'],
+            ['id' =&gt; 12, 'codigo' =&gt; 'IFC', 'nombre' =&gt; 'Informática y Comunicaciones'],
+            ['id' =&gt; 13, 'codigo' =&gt; 'IMA', 'nombre' =&gt; 'Instalación y Mantenimiento'],
+            ['id' =&gt; 14, 'codigo' =&gt; 'IMP', 'nombre' =&gt; 'Imagen Personal'],
+            ['id' =&gt; 15, 'codigo' =&gt; 'IMS', 'nombre' =&gt; 'Imagen y Sonido'],
+            ['id' =&gt; 16, 'codigo' =&gt; 'INA', 'nombre' =&gt; 'Industrias Alimentarias'],
+            ['id' =&gt; 17, 'codigo' =&gt; 'MAM', 'nombre' =&gt; 'Madera, Mueble y Corcho'],
+            ['id' =&gt; 18, 'codigo' =&gt; 'MAP', 'nombre' =&gt; 'Marítimo-Pesquera'],
+            ['id' =&gt; 19, 'codigo' =&gt; 'QUI', 'nombre' =&gt; 'Química'],
+            ['id' =&gt; 20, 'codigo' =&gt; 'SAN', 'nombre' =&gt; 'Sanidad'],
+            ['id' =&gt; 21, 'codigo' =&gt; 'SEA', 'nombre' =&gt; 'Seguridad y Medio Ambiente'],
+            ['id' =&gt; 22, 'codigo' =&gt; 'SSC', 'nombre' =&gt; 'Servicios Socioculturales y a la Comunidad'],
+            ['id' =&gt; 23, 'codigo' =&gt; 'TCP', 'nombre' =&gt; 'Textil, Confección y Piel'],
+            ['id' =&gt; 24, 'codigo' =&gt; 'TMV', 'nombre' =&gt; 'Transporte y Mantenimiento de Vehículos'],
+            ['id' =&gt; 25, 'codigo' =&gt; 'VIC', 'nombre' =&gt; 'Vidrio y Cerámica'],
+            ['id' =&gt; 99, 'codigo' =&gt; '-', 'nombre' =&gt; 'Otros'],
+        ],
+        'nivel_curso' =&gt; [
+            ['id' =&gt; 0, 'codigo' =&gt; '-'],
+            ['id' =&gt; 1, 'codigo' =&gt; 'NIVEL 1'],
+            ['id' =&gt; 2, 'codigo' =&gt; 'NIVEL 2'],
+            ['id' =&gt; 3, 'codigo' =&gt; 'NIVEL 3'],
+        ],
+        'tipo_iva' =&gt; [
+            ['id' =&gt; 1, 'codigo' =&gt; 'general', 'porcentaje_iva' =&gt; 21],
+            ['id' =&gt; 2, 'codigo' =&gt; 'reducido', 'porcentaje_iva' =&gt; 10],
+            ['id' =&gt; 3, 'codigo' =&gt; 'superreducido', 'porcentaje_iva' =&gt; 4],
+            ['id' =&gt; 4, 'codigo' =&gt; 'exento', 'porcentaje_iva' =&gt; 0],
+        ],
+        'unidad_servicio' =&gt; [
+            ['id' =&gt; 1, 'codigo' =&gt; 'hora'],
+            ['id' =&gt; 2, 'codigo' =&gt; 'dia'],
+            ['id' =&gt; 3, 'codigo' =&gt; 'alumno'],
+            ['id' =&gt; 4, 'codigo' =&gt; 'alumno_dia'],
+            ['id' =&gt; 5, 'codigo' =&gt; 'alumno_hora'],
+            ['id' =&gt; 6, 'codigo' =&gt; 'grupo'],
+            ['id' =&gt; 7, 'codigo' =&gt; 'ud'],
+        ],
+    ];
+
+    public function up(): void
+    {
+        DB::transaction(function (): void {
+            foreach (self::CATALOGOS as $tabla =&gt; $filas) {
+                $columnas = array_keys($filas[0]);
+                DB::table($tabla)-&gt;upsert($filas, ['id'], array_slice($columnas, 1));
+            }
+        });
+    }
+
+    public function down(): void
+    {
+        // En una transacción: si una FK impide borrar una tabla, no se borra ninguna.
+        DB::transaction(function (): void {
+            foreach (array_reverse(self::CATALOGOS, true) as $tabla =&gt; $filas) {
+                DB::table($tabla)-&gt;whereIn('id', array_column($filas, 'id'))-&gt;delete();
+            }
+        });
+    }
+};
+</code></pre>
+<p><strong>Qué hace cada parte:</strong></p>
+<ul>
+<li><strong>Columnas por nombre</strong> (<code>'codigo' =&gt; 'ALTA'</code>): tu seeder asignaba los valores por posición (<code>Schema::getColumnListing</code>). Si algún día se añade una columna en medio, los datos acabarían en la columna equivocada sin dar error.</li>
+<li><strong><code>upsert</code></strong> (insertar o actualizar): si alguien ya ejecutó tu seeder, no falla por claves duplicadas.</li>
+<li><strong><code>down()</code></strong> borra solo esas filas. Si ya hay cursos u ofertas que las usan, la FK lo impide, y es lo que queremos: no perder datos.</li>
+<li><strong><code>DB::transaction</code></strong>: lo comprobé en MySQL. Sin la transacción, un <code>down()</code> que choca con una FK deja vacías las tablas que le dio tiempo a borrar (unidades y tipos de IVA). Con ella, o se borra todo o nada.</li>
+<li><strong>No está el 5 % (<code>especial</code>).</strong> La propuesta del ERP solo admite 0, 4, 10 y 21, y el 5 % fue un tipo temporal que no se aplica a la formación.</li>
+</ul>
+<h3 id="paso-1-5-borrar-el-seeder">Paso 1.5: borrar el seeder <a class="ancla" href="#paso-1-5-borrar-el-seeder" aria-label="Enlace a esta sección">#</a></h3>
+<p>Si los datos están en la migración y también en el seeder, acabarán siendo distintos. Una sola fuente:</p>
+<pre><code class="language-powershell">git rm database/seeders/FormacionInicialSeeder.php
+git grep FormacionInicialSeeder
+</code></pre>
+<p><code>git grep</code> solo debe encontrarlo en <code>tests/Feature/FormacionEsquemaIssue131Test.php</code>, que se arregla en el paso siguiente.</p>
+<p><strong>A partir de ahora, un catálogo o un estado nuevo es otra migración</strong>, igual que un cambio de columna.</p>
+<h3 id="paso-1-6-ajustar-el-test">Paso 1.6: ajustar el test <a class="ancla" href="#paso-1-6-ajustar-el-test" aria-label="Enlace a esta sección">#</a></h3>
+<p>Abre <code>tests/Feature/FormacionEsquemaIssue131Test.php</code>. Hay cuatro cambios.</p>
+<p><strong>a) Borra esta línea</strong> de los <code>use</code> de arriba:</p>
+<pre><code class="language-php">use Database\Seeders\FormacionInicialSeeder;
+</code></pre>
+<p><strong>b) En el comentario de la clase</strong>, cambia</p>
+<pre><code class="language-php"> * Tablas de formación: migraciones + seeder.
+</code></pre>
+<p>por</p>
+<pre><code class="language-php"> * Tablas de formación: migraciones (los catálogos se cargan en una migración).
+</code></pre>
+<p><strong>c) Borra el <code>setUp()</code> entero:</strong></p>
+<pre><code class="language-php">    protected function setUp(): void
+    {
+        parent::setUp();
+        $this-&gt;seed(FormacionInicialSeeder::class);
+    }
+</code></pre>
+<p><code>RefreshDatabase</code> ya ejecuta todas las migraciones antes de cada test, incluida la nueva.</p>
+<p><strong>d) Borra los dos tests del seeder</strong>, <code>test_el_seeder_carga_los_catalogos</code> y <code>test_el_seeder_se_puede_repetir_con_datos</code>, y en su lugar pon este:</p>
+<pre><code class="language-php">    public function test_las_migraciones_cargan_los_catalogos(): void
+    {
+        $this-&gt;assertSame(2, EstadoCurso::count());
+        $this-&gt;assertSame(3, EstadoMatricula::count());
+        $this-&gt;assertSame(5, EstadoOferta::count());
+        $this-&gt;assertSame(26, FamiliaProfesional::count());
+        $this-&gt;assertSame(4, NivelCurso::count());
+        $this-&gt;assertSame(4, TipoIva::count());
+        $this-&gt;assertSame(7, UnidadServicio::count());
+
+        $this-&gt;assertSame('BORRADOR', EstadoOferta::find(1)-&gt;codigo);
+        $this-&gt;assertSame('Administración y Gestión', FamiliaProfesional::where('codigo', 'ADG')-&gt;value('nombre'));
+        $this-&gt;assertSame('-', NivelCurso::find(0)-&gt;codigo);
+        $this-&gt;assertSame(21, TipoIva::where('codigo', 'general')-&gt;value('porcentaje_iva'));
+    }
+</code></pre>
+<p>Ahora es el test importante del PR: demuestra que una base de datos recién migrada tiene los catálogos sin ejecutar nada más. Los otros tres tests (<code>ofertaPrl</code>, matrícula y decimales) no se tocan.</p>
+<h3 id="paso-1-7-probar-con-los-tests">Paso 1.7: probar con los tests <a class="ancla" href="#paso-1-7-probar-con-los-tests" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">php artisan test --filter=FormacionEsquemaIssue131Test
+</code></pre>
+<p>Tienen que salir <strong>4 passed</strong>.</p>
+<pre><code class="language-powershell">php artisan test
+</code></pre>
+<p>La suite completa tarda unos 2 minutos. Mira la última línea: <strong>no puede haber ningún <code>failed</code></strong>. El número de tests en verde rondará los 680 (cambia cuando entran otras PR).</p>
+<p>Los tests usan SQLite en memoria, no tu MySQL, así que esto es seguro.</p>
+<h3 id="paso-1-8-probar-en-mysql-base-de-pruebas">Paso 1.8: probar en MySQL (base de pruebas) <a class="ancla" href="#paso-1-8-probar-en-mysql-base-de-pruebas" aria-label="Enlace a esta sección">#</a></h3>
+<p>En la terminal preparada en el apartado B, después de comprobar con <code>db:show</code> que apunta a <code>erp_pruebas_jorge</code>:</p>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<p>La primera vez crea todo el ERP en la base vacía. Al final tiene que salir <code>cargar_catalogos_formacion ... DONE</code>.</p>
+<p>En HeidiSQL, sobre <code>erp_pruebas_jorge</code>, ejecuta:</p>
+<pre><code class="language-sql">SELECT 'estado_curso' AS tabla, COUNT(*) AS filas FROM estado_curso
+UNION ALL SELECT 'estado_matricula', COUNT(*) FROM estado_matricula
+UNION ALL SELECT 'estado_oferta', COUNT(*) FROM estado_oferta
+UNION ALL SELECT 'familia_profesional', COUNT(*) FROM familia_profesional
+UNION ALL SELECT 'nivel_curso', COUNT(*) FROM nivel_curso
+UNION ALL SELECT 'tipo_iva', COUNT(*) FROM tipo_iva
+UNION ALL SELECT 'unidad_servicio', COUNT(*) FROM unidad_servicio;
+
+SELECT nombre FROM familia_profesional WHERE id = 3;
+</code></pre>
+<p>Esperado: <strong>2, 3, 5, 26, 4, 4, 7</strong>, y &quot;Administración y Gestión&quot; con sus tildes bien.</p>
+<p>Ahora deshaz y rehaz:</p>
+<pre><code class="language-powershell">php artisan migrate:rollback --step=1
+</code></pre>
+<p>Repite la consulta: todo a <strong>0</strong>.</p>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<p>Repite la consulta: vuelven <strong>2, 3, 5, 26, 4, 4, 7</strong>.</p>
+<h3 id="paso-1-9-commit-y-push">Paso 1.9: commit y push <a class="ancla" href="#paso-1-9-commit-y-push" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">git add database/migrations tests/Feature/FormacionEsquemaIssue131Test.php
+git status
+</code></pre>
+<p><code>git status</code> debe mostrar <strong>exactamente</strong> tres cosas en verde:</p>
+<ul>
+<li><code>new file:</code> la migración;</li>
+<li><code>deleted:</code> el seeder;</li>
+<li><code>modified:</code> el test.</li>
+</ul>
+<p>Si sale algo más, no lo subas: pregunta.</p>
+<pre><code class="language-powershell">git commit -m &quot;feat(formacion): cargar los catálogos en una migración (#NNN)&quot;
+git push -u origin feature/issue-NNN-formacion-catalogos
+</code></pre>
+<h3 id="paso-1-10-abrir-el-pr">Paso 1.10: abrir el PR <a class="ancla" href="#paso-1-10-abrir-el-pr" aria-label="Enlace a esta sección">#</a></h3>
+<p>En GitHub saldrá el aviso de la rama recién subida → <strong>Compare &amp; pull request</strong>.</p>
+<ul>
+<li><strong>Título:</strong> <code>Formación: catálogos en una migración</code></li>
+<li><strong>Descripción:</strong>
+<pre><code class="language-markdown">Closes #NNN
+
+- Migración nueva `cargar_catalogos_formacion`: **incluye datos**, no solo estructura
+  (los 7 catálogos de formación, ids fijos, upsert y down() en transacción).
+- Se borra `FormacionInicialSeeder`: los datos están solo en la migración.
+- Sin el tipo de IVA del 5 %.
+- Test: `test_las_migraciones_cargan_los_catalogos` sustituye a los dos tests del seeder.
+
+Probado: `php artisan test` en verde; en MySQL, migrate → rollback --step=1 → migrate con 2, 3, 5, 26, 4, 4 y 7 filas.
+</code></pre>
+</li>
+<li><strong>Reviewers:</strong> otra persona del grupo, <strong>no tú</strong>.</li>
+<li>Espera a que el CI salga en verde (SQLite y MariaDB). Si falla, abre el detalle, corrige en la misma rama, y haz <code>git add</code>, <code>git commit</code> y <code>git push</code> otra vez.</li>
+</ul>
+<hr />
+<h2 id="pr-2-ajustes-del-modelo-tras-las-decisiones-del-3-de-diciembre">PR 2: ajustes del modelo tras las decisiones del 3 de diciembre <a class="ancla" href="#pr-2-ajustes-del-modelo-tras-las-decisiones-del-3-de-diciembre" aria-label="Enlace a esta sección">#</a></h2>
+<p><strong>Empieza cuando la PR 1 esté fusionada.</strong> Las dos tocan el mismo test; si las haces a la vez, tendrás conflictos.</p>
+<h3 id="por-que-2">Por qué <a class="ancla" href="#por-que-2" aria-label="Enlace a esta sección">#</a></h3>
+<ul>
+<li><strong>Casts:</strong> <code>LineaOferta</code> convierte <code>cantidad</code> y <code>precio_unitario</code> a <code>float</code>. En el ERP el dinero nunca va en <code>float</code>: con <code>float</code>, <code>0.1 + 0.2</code> no da <code>0.3</code> exacto. Se usa <code>'decimal:2'</code>, que lo devuelve como texto exacto (<code>&quot;50.00&quot;</code>), igual que hace el ERP en sus modelos.</li>
+<li><strong>Retirar <code>material</code> y <code>contrato_docencia</code>:</strong> se decidió que los recursos de un curso los gestiona el coordinador con las herramientas del ERP: almacén, compras, contrataciones externas y espacios. Esas dos tablas duplicaban eso. Formación se queda con catálogo, ediciones, alumnos y matrículas.</li>
+<li><strong><code>linea_oferta.por_consumo</code>:</strong> marca las líneas que se facturan según la cantidad real. Por ejemplo, si los manuales se presupuestan para 15 alumnos y vienen 18, se facturan 18 al precio aceptado.</li>
+<li><strong><code>oferta.oferta_origen_id</code>:</strong> si durante el curso el cliente pide algo nuevo (un día más, un servicio nuevo), se hace una <strong>oferta complementaria</strong> que apunta a la original y genera su propio encargo.</li>
+</ul>
+<h3 id="paso-2-1-avisar">Paso 2.1: avisar <a class="ancla" href="#paso-2-1-avisar" aria-label="Enlace a esta sección">#</a></h3>
+<p>Las normas del repositorio piden anunciar antes los cambios en migraciones. Crea la issue (paso 2.2) y avisa a Javier: &quot;Voy a retirar <code>material</code> y <code>contrato_docencia</code> (vacías) y a añadir <code>linea_oferta.por_consumo</code> y <code>oferta.oferta_origen_id</code>. Issue #MMM.&quot;</p>
+<h3 id="paso-2-2-issue-y-rama">Paso 2.2: issue y rama <a class="ancla" href="#paso-2-2-issue-y-rama" aria-label="Enlace a esta sección">#</a></h3>
+<p>Issue con título <code>Formación: ajustes del modelo (casts, recursos en el ERP, por consumo, oferta complementaria)</code>:</p>
+<pre><code class="language-markdown">### Objetivo
+Aplicar al modelo de formación las decisiones del 2026-12-03:
+- dinero sin float en LineaOferta ('decimal:2');
+- retirar material y contrato_docencia (los recursos se gestionan con el ERP);
+- linea_oferta.por_consumo (liquidación por consumo real);
+- oferta.oferta_origen_id (oferta complementaria).
+
+### Responsable
+Jorge
+
+### Archivos o módulos afectados
+- 2 migraciones nuevas
+- Modelos LineaOferta, Oferta y CursoEdicion; se borran Material y ContratoDocencia
+- tests/Feature/FormacionEsquemaIssue131Test.php
+
+### Criterios de aceptación
+- [ ] precio_unitario y cantidad se leen como texto con 2 decimales.
+- [ ] material y contrato_docencia no existen tras migrar; rollback las vuelve a crear.
+- [ ] La migración no borra las tablas si tienen datos.
+- [ ] por_consumo vale false por defecto; oferta_origen_id admite nulos y tiene FK.
+- [ ] Tests en verde (SQLite y MariaDB en el CI).
+- [ ] El PR está revisado por otra persona.
+</code></pre>
+<p>Rama, desde <code>main</code> actualizado (que ya tiene la PR 1):</p>
+<pre><code class="language-powershell">git switch main
+git pull
+git switch -c feature/issue-MMM-formacion-ajustes-modelo
+</code></pre>
+<h3 id="paso-2-3-casts-del-dinero">Paso 2.3: casts del dinero <a class="ancla" href="#paso-2-3-casts-del-dinero" aria-label="Enlace a esta sección">#</a></h3>
+<p>En <code>app/Models/LineaOferta.php</code>, dentro de <code>$casts</code>, cambia:</p>
+<pre><code class="language-php">		'cantidad' =&gt; 'float',
+		'precio_unitario' =&gt; 'float',
+</code></pre>
+<p>por:</p>
+<pre><code class="language-php">		'cantidad' =&gt; 'decimal:2',
+		'precio_unitario' =&gt; 'decimal:2',
+</code></pre>
+<p><strong>Ojo con reliese:</strong> si vuelves a generar los modelos con reliese, pondrá <code>float</code> otra vez y recreará los modelos borrados. Después de generar, revisa siempre los casts y deshaz lo que no toque.</p>
+<h3 id="paso-2-4-retirar-material-y-contrato-docencia">Paso 2.4: retirar <code>material</code> y <code>contrato_docencia</code> <a class="ancla" href="#paso-2-4-retirar-material-y-contrato-docencia" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>No borres las migraciones <code>2026_12_02_000012_create_contrato_docencia_table.php</code> ni <code>2026_12_02_000014_create_material_table.php</code>.</strong> Ya están en <code>main</code> y se han ejecutado. Además, la migración nueva las usa para deshacer.</p>
+<p><strong>a) Crea la migración:</strong></p>
+<pre><code class="language-powershell">php artisan make:migration retirar_material_y_contrato_docencia
+</code></pre>
+<p>Borra el contenido del fichero creado y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Los recursos de un curso (manuales, docentes externos, aulas...) se gestionan con las
+ * herramientas del ERP: almacén, compras, contrataciones externas y espacios.
+ * Decisión del 2026-12-03. Estas dos tablas de formación duplicaban eso y se retiran.
+ */
+return new class extends Migration
+{
+    private const TABLAS = [
+        'material' =&gt; '2026_12_02_000014_create_material_table.php',
+        'contrato_docencia' =&gt; '2026_12_02_000012_create_contrato_docencia_table.php',
+    ];
+
+    public function up(): void
+    {
+        // Por seguridad: si alguien ya ha metido datos, no se borran sin mirarlos antes.
+        foreach (array_keys(self::TABLAS) as $tabla) {
+            if (Schema::hasTable($tabla) &amp;&amp; DB::table($tabla)-&gt;exists()) {
+                throw new RuntimeException(&quot;La tabla {$tabla} tiene datos. Revísalos antes de retirarla.&quot;);
+            }
+        }
+
+        foreach (array_keys(self::TABLAS) as $tabla) {
+            Schema::dropIfExists($tabla);
+        }
+    }
+
+    public function down(): void
+    {
+        // Se vuelven a crear tal y como las creó la PR #155, ejecutando sus migraciones originales.
+        foreach (self::TABLAS as $fichero) {
+            $migracion = require database_path('migrations/'.$fichero);
+            $migracion-&gt;up();
+        }
+    }
+};
+</code></pre>
+<p><strong>Qué hace:</strong></p>
+<ul>
+<li><strong><code>up()</code></strong> primero comprueba que las dos tablas están vacías. Si tienen alguna fila, se para con un mensaje y no borra nada. Lo probé metiendo un material: la migración se detiene.</li>
+<li><strong><code>down()</code></strong> ejecuta otra vez el <code>up()</code> de tus migraciones originales. Así las tablas vuelven exactamente iguales (columnas, comentarios, índices y FK) sin copiar el código. Funciona porque cada fichero de migración devuelve un objeto (<code>return new class ...</code>), y <code>require</code> te da ese objeto.</li>
+</ul>
+<p><strong>b) Borra los dos modelos:</strong></p>
+<pre><code class="language-powershell">git rm app/Models/Material.php app/Models/ContratoDocencia.php
+</code></pre>
+<p><strong>c) Quita sus relaciones de <code>app/Models/CursoEdicion.php</code>.</strong> Borra estos dos métodos enteros:</p>
+<pre><code class="language-php">	public function contrato_docencia()
+	{
+		return $this-&gt;hasMany(ContratoDocencia::class);
+	}
+</code></pre>
+<pre><code class="language-php">	public function materials()
+	{
+		return $this-&gt;hasMany(Material::class);
+	}
+</code></pre>
+<p><strong>d) Comprueba que no queda nada que los use:</strong></p>
+<pre><code class="language-powershell">git grep -n &quot;Material::class&quot;
+git grep -n &quot;ContratoDocencia&quot;
+</code></pre>
+<p>No debe salir <strong>nada</strong>. Si sale algo, quítalo también.</p>
+<h3 id="paso-2-5-las-dos-columnas-nuevas">Paso 2.5: las dos columnas nuevas <a class="ancla" href="#paso-2-5-las-dos-columnas-nuevas" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>a) Crea la migración:</strong></p>
+<pre><code class="language-powershell">php artisan make:migration anadir_por_consumo_y_oferta_origen
+</code></pre>
+<p>Borra el contenido y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Decisiones del 2026-12-03:
+ * - linea_oferta.por_consumo: la línea se factura según la cantidad real (liquidación).
+ * - oferta.oferta_origen_id: una oferta complementaria (cambio de alcance) apunta a la original.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('linea_oferta', function (Blueprint $table) {
+            $table-&gt;boolean('por_consumo')-&gt;default(false)-&gt;after('vigente')
+                -&gt;comment('Verdadero si se factura según la cantidad real (liquidación)');
+        });
+
+        Schema::table('oferta', function (Blueprint $table) {
+            $table-&gt;unsignedBigInteger('oferta_origen_id')-&gt;nullable()-&gt;after('encargos_id')
+                -&gt;comment('id de la oferta original, si esta es una oferta complementaria');
+
+            $table-&gt;index('oferta_origen_id', 'fk_oferta_oferta1_idx');
+            $table-&gt;foreign('oferta_origen_id', 'fk_oferta_oferta1')-&gt;references('id')-&gt;on('oferta')-&gt;onDelete('no action')-&gt;onUpdate('no action');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('oferta', function (Blueprint $table) {
+            $table-&gt;dropForeign('fk_oferta_oferta1');
+            $table-&gt;dropIndex('fk_oferta_oferta1_idx');
+            $table-&gt;dropColumn('oferta_origen_id');
+        });
+
+        Schema::table('linea_oferta', function (Blueprint $table) {
+            $table-&gt;dropColumn('por_consumo');
+        });
+    }
+};
+</code></pre>
+<p>Sigue tu estilo: comentario en cada columna y nombres de índice y FK como los de Workbench. <strong>El orden del <code>down()</code> importa:</strong> primero la FK, después el índice y por último la columna. Al revés, MySQL no deja borrar la columna.</p>
+<p><strong>b) <code>app/Models/LineaOferta.php</code>:</strong></p>
+<ul>
+<li>en <code>$casts</code>, debajo de <code>'vigente' =&gt; 'int',</code>, añade <code>'por_consumo' =&gt; 'bool',</code>;</li>
+<li>en <code>$fillable</code>, debajo de <code>'vigente',</code>, añade <code>'por_consumo',</code>.</li>
+</ul>
+<p><strong>c) <code>app/Models/Oferta.php</code>:</strong></p>
+<ul>
+<li>en <code>$casts</code>, debajo de <code>'encargos_id' =&gt; 'int',</code>, añade <code>'oferta_origen_id' =&gt; 'int',</code>;</li>
+<li>en <code>$fillable</code>, debajo de <code>'encargos_id',</code>, añade <code>'oferta_origen_id',</code>;</li>
+<li>al final de la clase, antes de la última <code>}</code>, añade:</li>
+</ul>
+<pre><code class="language-php">	/** La oferta original, si esta es complementaria. */
+	public function oferta_origen()
+	{
+		return $this-&gt;belongsTo(Oferta::class, 'oferta_origen_id');
+	}
+
+	/** Las ofertas complementarias de esta. */
+	public function ofertas_complementarias()
+	{
+		return $this-&gt;hasMany(Oferta::class, 'oferta_origen_id');
+	}
+</code></pre>
+<h3 id="paso-2-6-tests-nuevos">Paso 2.6: tests nuevos <a class="ancla" href="#paso-2-6-tests-nuevos" aria-label="Enlace a esta sección">#</a></h3>
+<p>En <code>tests/Feature/FormacionEsquemaIssue131Test.php</code>:</p>
+<p><strong>a) Añade tres <code>use</code></strong>, en su sitio por orden alfabético:</p>
+<pre><code class="language-php">use App\Models\LineaOferta;
+use App\Models\Oferta;
+use Illuminate\Support\Facades\Schema;
+</code></pre>
+<p><strong>b) Añade estos tres tests al final</strong>, antes de la última <code>}</code> de la clase:</p>
+<pre><code class="language-php">    public function test_material_y_contrato_docencia_ya_no_existen(): void
+    {
+        $this-&gt;assertFalse(Schema::hasTable('material'));
+        $this-&gt;assertFalse(Schema::hasTable('contrato_docencia'));
+    }
+
+    public function test_una_linea_no_es_por_consumo_salvo_que_se_marque(): void
+    {
+        $oferta = $this-&gt;ofertaPrl();
+        $linea = LineaOferta::where('oferta_id', $oferta)-&gt;where('detalle', 'Manual')-&gt;first();
+
+        $this-&gt;assertFalse($linea-&gt;por_consumo);
+        $this-&gt;assertSame('8.00', $linea-&gt;precio_unitario);
+        $this-&gt;assertSame('15.00', $linea-&gt;cantidad);
+
+        $linea-&gt;update(['por_consumo' =&gt; true]);
+
+        $this-&gt;assertTrue($linea-&gt;fresh()-&gt;por_consumo);
+    }
+
+    public function test_una_oferta_complementaria_apunta_a_la_original(): void
+    {
+        $original = $this-&gt;ofertaPrl();
+        $fila = (array) DB::table('oferta')-&gt;find($original);
+        unset($fila['id']);
+        $fila['numero'] = 16;
+        $fila['oferta_origen_id'] = $original;
+        $complementaria = DB::table('oferta')-&gt;insertGetId($fila);
+
+        $this-&gt;assertSame($original, Oferta::find($complementaria)-&gt;oferta_origen-&gt;id);
+        $this-&gt;assertSame([$complementaria], Oferta::find($original)-&gt;ofertas_complementarias-&gt;pluck('id')-&gt;all());
+
+        $fila['numero'] = 17;
+        $fila['oferta_origen_id'] = 999999;
+        $this-&gt;expectException(QueryException::class);
+        DB::table('oferta')-&gt;insert($fila);
+    }
+</code></pre>
+<p><strong>Qué comprueba cada uno:</strong></p>
+<ul>
+<li><strong>El primero:</strong> que las tablas ya no están.</li>
+<li><strong>El segundo:</strong> que <code>por_consumo</code> es <code>false</code> si nadie lo marca, y que los casts nuevos devuelven texto exacto: <code>'8.00'</code>, no <code>8.0</code>.</li>
+<li><strong>El tercero:</strong> que la oferta complementaria encuentra a su original y al revés, y que la FK rechaza una oferta original que no existe (999999). La complementaria lleva otro <code>numero</code> porque <code>(numero, version)</code> es único.</li>
+</ul>
+<h3 id="paso-2-7-probar-con-los-tests">Paso 2.7: probar con los tests <a class="ancla" href="#paso-2-7-probar-con-los-tests" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">php artisan test --filter=FormacionEsquemaIssue131Test
+</code></pre>
+<p>Tienen que salir <strong>7 passed</strong>.</p>
+<pre><code class="language-powershell">php artisan test
+</code></pre>
+<p><strong>Ningún <code>failed</code>.</strong> En mi prueba salieron 682 passed y 1 skipped.</p>
+<h3 id="paso-2-8-probar-en-mysql-base-de-pruebas">Paso 2.8: probar en MySQL (base de pruebas) <a class="ancla" href="#paso-2-8-probar-en-mysql-base-de-pruebas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Misma terminal y la misma comprobación con <code>db:show</code>. La base de pruebas ya tiene la PR 1 del paso 1.8.</p>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<p>Tienen que salir las dos migraciones nuevas con <code>DONE</code>.</p>
+<p>En HeidiSQL:</p>
+<pre><code class="language-sql">SHOW TABLES LIKE 'material';
+SHOW TABLES LIKE 'contrato_docencia';
+SHOW COLUMNS FROM linea_oferta LIKE 'por_consumo';
+SHOW COLUMNS FROM oferta LIKE 'oferta_origen_id';
+</code></pre>
+<p>Esperado: las dos primeras <strong>vacías</strong>; <code>por_consumo</code> es <code>tinyint(1)</code> con valor por defecto <code>0</code>; <code>oferta_origen_id</code> es <code>bigint unsigned</code> y admite nulos (<code>YES</code>).</p>
+<p>Deshaz las dos:</p>
+<pre><code class="language-powershell">php artisan migrate:rollback --step=2
+</code></pre>
+<p>Repite las consultas: <code>material</code> y <code>contrato_docencia</code> <strong>vuelven</strong> y las dos columnas <strong>desaparecen</strong>.</p>
+<p>Y rehaz:</p>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<p><strong>Opcional: comprobar la protección.</strong> Hazlo con las tablas recreadas, es decir, después del <code>rollback</code> y antes del último <code>migrate</code>. <code>material</code> necesita una edición de curso, y una edición necesita un curso. En HeidiSQL, sobre <code>erp_pruebas_jorge</code>, ejecuta las tres a la vez:</p>
+<pre><code class="language-sql">INSERT INTO curso_catalogo (familia_profesional_id, nivel_curso_id, nombre, descripcion, horas)
+VALUES (99, 0, 'Prueba', 'Prueba', 10);
+INSERT INTO curso_edicion (curso_catalogo_id, estado_curso_id, nombre, descripcion, fecha_inicio, fecha_fin, dias, lugar, horas, alumnos)
+VALUES (LAST_INSERT_ID(), 1, 'Prueba', 'Prueba', '2026-12-01', '2026-12-02', 2, 'Aula', 10, 5);
+INSERT INTO material (curso_edicion_id, descripcion, cantidad, coste)
+VALUES (LAST_INSERT_ID(), 'Manual', 5, 8.00);
+</code></pre>
+<p>Ahora <code>php artisan migrate</code> debe pararse con &quot;La tabla material tiene datos&quot;. Limpia y vuelve a migrar:</p>
+<pre><code class="language-sql">DELETE FROM material;
+DELETE FROM curso_edicion;
+DELETE FROM curso_catalogo;
+</code></pre>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<h3 id="paso-2-9-commit-push-y-pr">Paso 2.9: commit, push y PR <a class="ancla" href="#paso-2-9-commit-push-y-pr" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">git add app/Models database/migrations tests/Feature/FormacionEsquemaIssue131Test.php
+git status
+</code></pre>
+<p>Debe mostrar:</p>
+<ul>
+<li>2 migraciones nuevas (<code>new file</code>);</li>
+<li><code>Material.php</code> y <code>ContratoDocencia.php</code> borrados (<code>deleted</code>);</li>
+<li><code>CursoEdicion.php</code>, <code>LineaOferta.php</code>, <code>Oferta.php</code> y el test modificados (<code>modified</code>).</li>
+</ul>
+<p>Nada más.</p>
+<pre><code class="language-powershell">git commit -m &quot;feat(formacion): ajustes del modelo tras las decisiones del 3-dic (#MMM)&quot;
+git push -u origin feature/issue-MMM-formacion-ajustes-modelo
+</code></pre>
+<p>PR:</p>
+<ul>
+<li><strong>Título:</strong> <code>Formación: ajustes del modelo (casts, recursos en el ERP, por consumo, oferta complementaria)</code></li>
+<li><strong>Descripción:</strong>
+<pre><code class="language-markdown">Closes #MMM
+
+- LineaOferta: cantidad y precio_unitario con 'decimal:2' (antes float).
+- Migración `retirar_material_y_contrato_docencia`: los recursos se gestionan con el ERP.
+  No borra si las tablas tienen datos; down() las recrea con las migraciones originales.
+  Se borran los modelos Material y ContratoDocencia y sus relaciones en CursoEdicion.
+- Migración `anadir_por_consumo_y_oferta_origen`: linea_oferta.por_consumo (bool, false)
+  y oferta.oferta_origen_id (nullable, FK a oferta).
+- 3 tests nuevos.
+
+Probado: `php artisan test` en verde; en MySQL, migrate → rollback --step=2 → migrate.
+</code></pre>
+</li>
+<li><strong>Reviewer:</strong> otra persona del grupo. Avisa a Javier de que ya está.</li>
+</ul>
+<hr />
+<h2 id="pr-3-plantilla-de-servicios-por-curso">PR 3: plantilla de servicios por curso <a class="ancla" href="#pr-3-plantilla-de-servicios-por-curso" aria-label="Enlace a esta sección">#</a></h2>
+<blockquote class="aviso">
+<p><strong>SUSTITUIDA el 2026-12-03</strong> por <a href="2026-12-03_jorge_plantilla_minima.html"><code>2026-12-03_jorge_plantilla_minima.md</code></a>: la misma tabla con el código mínimo (atajos de Laravel, un modelo, una relación y un test), sin depender de las PR 1 y 2. <strong>Usa esa.</strong> Esta versión queda solo como referencia.</p>
+</blockquote>
+<p><strong>Empieza cuando la PR 1 esté fusionada:</strong> los tests necesitan los catálogos. La PR 3 no toca nada de la PR 2 (su test va en un fichero nuevo), pero lo más sencillo es hacerlas por orden, una detrás de otra.</p>
+<h3 id="por-que-3">Por qué <a class="ancla" href="#por-que-3" aria-label="Enlace a esta sección">#</a></h3>
+<p>Hoy nada dice qué servicios lleva cada curso. Sin eso, el comercial tendría que añadir a mano cada línea de la oferta y acordarse de no dejarse ninguna: el aula informática en Python, las impresoras en Impresión 3D...</p>
+<p>La tabla <code>curso_servicio</code> es la <strong>plantilla</strong> del curso. Se rellena <strong>una vez</strong>, al dar de alta el curso en el catálogo. Al crear una oferta, la pantalla (etapa 2) copia cada fila de la plantilla a una línea de <code>linea_oferta</code>, con la cantidad ya calculada. El comercial solo revisa y pone los precios.</p>
+<p>Hay dos niveles:</p>
+<pre><code>curso_servicio  (la PLANTILLA: una vez por curso, en el catálogo)
+      │
+      │  al elegir el curso en una oferta, cada fila se COPIA
+      ▼
+linea_oferta    (la LÍNEA: la de esa oferta; el comercial la puede cambiar)
+</code></pre>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Columna</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curso_catalogo_id</code>, <code>servicio_id</code></td>
+<td>Este curso lleva este servicio. Un servicio no puede estar dos veces en el mismo curso (índice único)</td>
+</tr>
+<tr>
+<td><code>obligatorio</code></td>
+<td>Booleano, <strong>verdadero</strong> por defecto. Si es verdadero, el comercial no puede quitar la línea de la oferta. Si es falso, la puede quitar, pero la revisión le avisa</td>
+</tr>
+<tr>
+<td><code>cantidad_defecto</code></td>
+<td>Solo para la unidad <code>ud</code>, que no tiene fórmula (por ejemplo, 5 impresoras). En las demás unidades va vacía, porque la cantidad se calcula</td>
+</tr>
+<tr>
+<td><code>por_consumo</code></td>
+<td>Booleano, <strong>falso</strong> por defecto. Es el valor que se copia a <code>linea_oferta.por_consumo</code> (la columna de la PR 2). En la línea, el comercial lo puede cambiar</td>
+</tr>
+<tr>
+<td><code>orden</code></td>
+<td>El orden en que salen las líneas en la oferta</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cómo calculará la pantalla la cantidad de cada línea.</strong> No es de esta PR; está aquí para que veas para qué sirve la tabla:</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Unidad del servicio</th>
+<th>Cantidad de la línea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hora</code></td>
+<td>horas de la edición</td>
+</tr>
+<tr>
+<td><code>dia</code></td>
+<td>días de la edición</td>
+</tr>
+<tr>
+<td><code>alumno</code></td>
+<td>alumnos</td>
+</tr>
+<tr>
+<td><code>alumno_dia</code></td>
+<td>alumnos × días</td>
+</tr>
+<tr>
+<td><code>alumno_hora</code></td>
+<td>alumnos × horas</td>
+</tr>
+<tr>
+<td><code>grupo</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>ud</code></td>
+<td><code>cantidad_defecto</code>; si está vacía, la escribe el comercial</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ejemplo:</strong> Python básico, 15 alumnos, 15 días de 4 h (60 h).</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Línea</th>
+<th>Unidad</th>
+<th>Cantidad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docencia</td>
+<td>hora</td>
+<td>60</td>
+</tr>
+<tr>
+<td>Aula informática</td>
+<td>hora</td>
+<td>60</td>
+</tr>
+<tr>
+<td>Equipo informático</td>
+<td>alumno</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Manual</td>
+<td>alumno</td>
+<td>15, por consumo</td>
+</tr>
+<tr>
+<td>Coffee break</td>
+<td>alumno_dia</td>
+<td>225, por consumo y opcional</td>
+</tr>
+</tbody>
+</table></div>
+<p>Un curso de Impresión 3D tendría su propia plantilla: Aula taller, Impresora 3D (<code>ud</code>, 5), Filamento (por alumno, por consumo)... Un curso con otras necesidades <strong>no requiere programar nada</strong>: se dan de alta los servicios que falten y se monta su plantilla.</p>
+<p><strong>¿Por qué con columna <code>id</code> y no con una clave primaria de dos columnas,</strong> como <code>itinerario_curso</code>? Eloquent no sabe guardar ni borrar un modelo con clave primaria doble: <code>-&gt;update()</code> buscaría una columna <code>id</code> que no existe. La plantilla se editará desde una pantalla, así que lleva <code>id</code>. La regla &quot;un servicio, una vez por curso&quot; la garantiza el índice único <code>uq_curso_servicio</code>.</p>
+<h3 id="paso-3-1-issue-aviso-y-rama">Paso 3.1: issue, aviso y rama <a class="ancla" href="#paso-3-1-issue-aviso-y-rama" aria-label="Enlace a esta sección">#</a></h3>
+<p>Issue con título <code>Formación: plantilla de servicios por curso (curso_servicio)</code>:</p>
+<pre><code class="language-markdown">### Objetivo
+Guardar qué servicios lleva normalmente cada curso del catálogo, para que la oferta genere sus
+líneas sola (con la cantidad calculada según la unidad) y el comercial no tenga que acordarse de ninguna.
+
+### Responsable
+Jorge
+
+### Archivos o módulos afectados
+- Migración nueva `create_curso_servicio_table`
+- Modelo nuevo CursoServicio; relaciones en CursoCatalogo y Servicio
+- tests/Feature/FormacionPlantillaCursoTest.php (nuevo)
+
+### Criterios de aceptación
+- [ ] Tabla curso_servicio con obligatorio (por defecto true), cantidad_defecto (admite nulos),
+      por_consumo (por defecto false) y orden.
+- [ ] Un servicio no se repite en la plantilla del mismo curso.
+- [ ] Desde un curso se obtiene su plantilla en orden; desde un servicio, las plantillas que lo usan.
+- [ ] Tests en verde (SQLite y MariaDB en el CI).
+- [ ] El PR está revisado por otra persona.
+</code></pre>
+<p>Apunta el número: aquí aparece como <strong>PPP</strong>. Avisa a Javier: &quot;Voy a añadir la tabla <code>curso_servicio</code> (plantilla de servicios de cada curso). Issue #PPP.&quot;</p>
+<p>Rama, desde <code>main</code> actualizado:</p>
+<pre><code class="language-powershell">git switch main
+git pull
+git switch -c feature/issue-PPP-formacion-plantilla-curso
+</code></pre>
+<h3 id="paso-3-2-la-migracion">Paso 3.2: la migración <a class="ancla" href="#paso-3-2-la-migracion" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">php artisan make:migration create_curso_servicio_table
+</code></pre>
+<p>Como el nombre es <code>create_..._table</code>, Laravel genera un esqueleto con <code>Schema::create</code>. Borra el contenido igualmente y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Plantilla de servicios de cada curso del catálogo.
+ * Al elegir el curso en una oferta, cada fila se copia a una línea (linea_oferta),
+ * con la cantidad calculada según la unidad del servicio. El comercial la puede cambiar.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('curso_servicio', function (Blueprint $table) {
+            $table-&gt;comment('Plantilla: servicios que lleva normalmente cada curso del catálogo');
+
+            $table-&gt;id()-&gt;comment('Clave primaria autoincrementada');
+            $table-&gt;unsignedBigInteger('curso_catalogo_id')-&gt;comment('id del curso del catálogo');
+            $table-&gt;unsignedBigInteger('servicio_id')-&gt;comment('id del servicio');
+            $table-&gt;boolean('obligatorio')-&gt;default(true)-&gt;comment('Verdadero si el comercial no puede quitar la línea de la oferta');
+            $table-&gt;decimal('cantidad_defecto', 10, 2)-&gt;nullable()-&gt;comment('Cantidad propuesta para la unidad ud. Vacía si la cantidad se calcula con la unidad (hora, dia, alumno...)');
+            $table-&gt;boolean('por_consumo')-&gt;default(false)-&gt;comment('Valor que se copia a linea_oferta.por_consumo');
+            $table-&gt;unsignedSmallInteger('orden')-&gt;default(0)-&gt;comment('Orden de la línea en la oferta');
+            $table-&gt;timestamp('created_at')-&gt;nullable()-&gt;comment('Timestamp de creación');
+            $table-&gt;timestamp('updated_at')-&gt;nullable()-&gt;comment('Timestamp de actualización');
+            $table-&gt;unsignedInteger('persona_id_created')-&gt;nullable()-&gt;comment('id del creador');
+            $table-&gt;unsignedInteger('persona_id_updated')-&gt;nullable()-&gt;comment('id del modificador');
+
+            $table-&gt;unique(['curso_catalogo_id', 'servicio_id'], 'uq_curso_servicio');
+            $table-&gt;index('curso_catalogo_id', 'fk_curso_servicio_curso_catalogo1_idx');
+            $table-&gt;index('servicio_id', 'fk_curso_servicio_servicio1_idx');
+
+            $table-&gt;foreign('curso_catalogo_id', 'fk_curso_servicio_curso_catalogo1')-&gt;references('id')-&gt;on('curso_catalogo')-&gt;onDelete('NO ACTION')-&gt;onUpdate('NO ACTION');
+            $table-&gt;foreign('servicio_id', 'fk_curso_servicio_servicio1')-&gt;references('id')-&gt;on('servicio')-&gt;onDelete('NO ACTION')-&gt;onUpdate('NO ACTION');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('curso_servicio');
+    }
+};
+</code></pre>
+<p><strong>Qué hace cada parte:</strong></p>
+<ul>
+<li><strong>Tu estilo:</strong> comentario en cada columna, <code>created_at</code>/<code>updated_at</code>, <code>persona_id_created</code>/<code>persona_id_updated</code>, y nombres de índice y FK como los de Workbench.</li>
+<li><strong><code>boolean(...)-&gt;default(...)</code>:</strong> en MySQL sale <code>tinyint(1)</code>, igual que <code>servicio.propio</code>. Gracias al valor por defecto, quien rellene la plantilla solo indica lo que se sale de lo normal: una línea opcional o una línea por consumo.</li>
+<li><strong><code>decimal('cantidad_defecto', 10, 2)</code>:</strong> el mismo tipo que <code>linea_oferta.cantidad</code>, porque se copia allí. Admite nulos porque casi siempre va vacía.</li>
+<li><strong><code>unique(..., 'uq_curso_servicio')</code>:</strong> el mismo servicio no puede estar dos veces en un curso. El nombre del índice no se repite en ninguna otra tabla. En SQLite (los tests), los nombres de índice valen para toda la base de datos y no solo para su tabla: es lo que pasó con <code>uq_nombre</code>.</li>
+<li><strong>FK con <code>NO ACTION</code>,</strong> como todas las tuyas: no se puede borrar un curso ni un servicio que esté en alguna plantilla.</li>
+</ul>
+<h3 id="paso-3-3-el-modelo-nuevo">Paso 3.3: el modelo nuevo <a class="ancla" href="#paso-3-3-el-modelo-nuevo" aria-label="Enlace a esta sección">#</a></h3>
+<p>Crea el fichero <code>app/Models/CursoServicio.php</code> y pega:</p>
+<pre><code class="language-php">&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Una fila de la plantilla de un curso: un servicio que el curso lleva normalmente.
+ * Al crear una oferta se copia a una línea (linea_oferta), que el comercial puede cambiar.
+ */
+class CursoServicio extends Model
+{
+	protected $table = 'curso_servicio';
+
+	protected $casts = [
+		'curso_catalogo_id' =&gt; 'int',
+		'servicio_id' =&gt; 'int',
+		'obligatorio' =&gt; 'bool',
+		'cantidad_defecto' =&gt; 'decimal:2',
+		'por_consumo' =&gt; 'bool',
+		'orden' =&gt; 'int',
+		'persona_id_created' =&gt; 'int',
+		'persona_id_updated' =&gt; 'int'
+	];
+
+	protected $fillable = [
+		'curso_catalogo_id',
+		'servicio_id',
+		'obligatorio',
+		'cantidad_defecto',
+		'por_consumo',
+		'orden',
+		'persona_id_created',
+		'persona_id_updated'
+	];
+
+	public function curso_catalogo()
+	{
+		return $this-&gt;belongsTo(CursoCatalogo::class);
+	}
+
+	public function servicio()
+	{
+		return $this-&gt;belongsTo(Servicio::class);
+	}
+}
+</code></pre>
+<p>Está escrito como lo generaría reliese: tabuladores, <code>$casts</code> y <code>$fillable</code>. <strong>Si lo generas con reliese, revisa el cast de <code>cantidad_defecto</code>:</strong> tiene que ser <code>'decimal:2'</code>, nunca <code>float</code>. Pasa lo mismo que en el paso 2.3.</p>
+<h3 id="paso-3-4-las-relaciones-en-los-modelos-que-ya-existen">Paso 3.4: las relaciones en los modelos que ya existen <a class="ancla" href="#paso-3-4-las-relaciones-en-los-modelos-que-ya-existen" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>a) <code>app/Models/CursoCatalogo.php</code>:</strong> al final de la clase, antes de la última <code>}</code>, añade:</p>
+<pre><code class="language-php">	public function curso_servicios()
+	{
+		return $this-&gt;hasMany(CursoServicio::class);
+	}
+</code></pre>
+<p><strong>b) <code>app/Models/Servicio.php</code>:</strong> lo mismo, al final de la clase:</p>
+<pre><code class="language-php">	public function curso_servicios()
+	{
+		return $this-&gt;hasMany(CursoServicio::class);
+	}
+</code></pre>
+<p>Con eso, la pantalla de oferta podrá leer la plantilla de un curso, en orden y con cada servicio y su unidad:</p>
+<pre><code class="language-php">$curso-&gt;curso_servicios()-&gt;with('servicio.unidad_servicio')-&gt;orderBy('orden')-&gt;get();
+</code></pre>
+<h3 id="paso-3-5-los-tests">Paso 3.5: los tests <a class="ancla" href="#paso-3-5-los-tests" aria-label="Enlace a esta sección">#</a></h3>
+<p>Crea <code>tests/Feature/FormacionPlantillaCursoTest.php</code>. Va en un fichero nuevo y no en <code>FormacionEsquemaIssue131Test.php</code>: es otra tabla y otra issue, y así no choca con las PR 1 y 2.</p>
+<pre><code class="language-php">&lt;?php
+
+namespace Tests\Feature;
+
+use App\Models\CursoCatalogo;
+use App\Models\CursoServicio;
+use App\Models\Servicio;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Plantilla de servicios de cada curso del catálogo (tabla curso_servicio).
+ */
+class FormacionPlantillaCursoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function curso(string $nombre, int $horas): CursoCatalogo
+    {
+        return CursoCatalogo::create([
+            'familia_profesional_id' =&gt; 99,
+            'nivel_curso_id' =&gt; 0,
+            'nombre' =&gt; $nombre,
+            'descripcion' =&gt; $nombre,
+            'horas' =&gt; $horas,
+        ]);
+    }
+
+    private function servicio(string $nombre, int $unidad): Servicio
+    {
+        return Servicio::create([
+            'unidad_servicio_id' =&gt; $unidad,
+            'nombre' =&gt; $nombre,
+            'descripcion' =&gt; 'formación',
+            'propio' =&gt; true,
+        ]);
+    }
+
+    public function test_un_curso_tiene_su_plantilla_de_servicios_en_orden(): void
+    {
+        $curso = $this-&gt;curso('Python básico', 60);
+
+        // servicio, unidad (1 hora, 3 alumno, 4 alumno_dia), obligatorio, por consumo
+        $plantilla = [
+            ['Docencia', 1, true, false],
+            ['Aula informática', 1, true, false],
+            ['Equipo informático', 3, true, false],
+            ['Manual', 3, true, true],
+            ['Coffee break', 4, false, true],
+        ];
+        foreach ($plantilla as $posicion =&gt; [$nombre, $unidad, $obligatorio, $porConsumo]) {
+            CursoServicio::create([
+                'curso_catalogo_id' =&gt; $curso-&gt;id,
+                'servicio_id' =&gt; $this-&gt;servicio($nombre, $unidad)-&gt;id,
+                'obligatorio' =&gt; $obligatorio,
+                'por_consumo' =&gt; $porConsumo,
+                'orden' =&gt; $posicion + 1,
+            ]);
+        }
+
+        $filas = $curso-&gt;curso_servicios()-&gt;with('servicio.unidad_servicio')-&gt;orderBy('orden')-&gt;get();
+
+        $this-&gt;assertSame(
+            ['Docencia', 'Aula informática', 'Equipo informático', 'Manual', 'Coffee break'],
+            $filas-&gt;pluck('servicio.nombre')-&gt;all()
+        );
+        $this-&gt;assertSame(['hora', 'hora', 'alumno', 'alumno', 'alumno_dia'], $filas-&gt;pluck('servicio.unidad_servicio.codigo')-&gt;all());
+        $this-&gt;assertSame([false, false, false, true, true], $filas-&gt;pluck('por_consumo')-&gt;all());
+        $this-&gt;assertFalse($filas-&gt;last()-&gt;obligatorio);
+        $this-&gt;assertNull($filas-&gt;first()-&gt;cantidad_defecto);
+    }
+
+    public function test_la_impresora_lleva_cantidad_por_defecto_y_el_filamento_no(): void
+    {
+        $curso = $this-&gt;curso('Impresión 3D', 50);
+
+        $impresora = CursoServicio::create([
+            'curso_catalogo_id' =&gt; $curso-&gt;id,
+            'servicio_id' =&gt; $this-&gt;servicio('Impresora 3D', 7)-&gt;id, // 7 = ud
+            'cantidad_defecto' =&gt; 5,
+            'orden' =&gt; 1,
+        ])-&gt;fresh();
+        $filamento = CursoServicio::create([
+            'curso_catalogo_id' =&gt; $curso-&gt;id,
+            'servicio_id' =&gt; $this-&gt;servicio('Filamento', 3)-&gt;id, // 3 = alumno
+            'por_consumo' =&gt; true,
+            'orden' =&gt; 2,
+        ])-&gt;fresh();
+
+        $this-&gt;assertSame('5.00', $impresora-&gt;cantidad_defecto);
+        $this-&gt;assertNull($filamento-&gt;cantidad_defecto);
+
+        // Lo que no se indica toma el valor por defecto de la tabla: obligatoria y no por consumo.
+        $this-&gt;assertTrue($impresora-&gt;obligatorio);
+        $this-&gt;assertFalse($impresora-&gt;por_consumo);
+        $this-&gt;assertTrue($filamento-&gt;por_consumo);
+    }
+
+    public function test_un_servicio_no_se_repite_en_la_plantilla_de_un_curso(): void
+    {
+        $prl = $this-&gt;curso('PRL básico', 20);
+        $python = $this-&gt;curso('Python básico', 60);
+        $docencia = $this-&gt;servicio('Docencia', 1);
+
+        CursoServicio::create(['curso_catalogo_id' =&gt; $prl-&gt;id, 'servicio_id' =&gt; $docencia-&gt;id, 'orden' =&gt; 1]);
+        CursoServicio::create(['curso_catalogo_id' =&gt; $python-&gt;id, 'servicio_id' =&gt; $docencia-&gt;id, 'orden' =&gt; 1]);
+
+        // El mismo servicio puede estar en la plantilla de varios cursos...
+        $this-&gt;assertSame(2, $docencia-&gt;curso_servicios()-&gt;count());
+
+        // ...pero no dos veces en la del mismo curso.
+        $this-&gt;expectException(QueryException::class);
+        CursoServicio::create(['curso_catalogo_id' =&gt; $prl-&gt;id, 'servicio_id' =&gt; $docencia-&gt;id, 'orden' =&gt; 2]);
+    }
+}
+</code></pre>
+<p><strong>Qué comprueba cada uno:</strong></p>
+<ul>
+<li>
+<p><strong>El primero:</strong> la plantilla de Python del ejemplo. Desde el curso se obtienen sus servicios en orden, con su unidad, y <code>por_consumo</code> y <code>obligatorio</code> salen como <code>true</code>/<code>false</code>.</p>
+</li>
+<li>
+<p><strong>El segundo:</strong></p>
+<ul>
+<li><code>cantidad_defecto</code> se lee como texto exacto (<code>'5.00'</code>) y se queda vacía si no se indica;</li>
+<li>lo que no se indica toma el valor por defecto de la tabla.</li>
+</ul>
+<p><code>-&gt;fresh()</code> vuelve a leer la fila de la base de datos: sin él, el modelo no ve esos valores por defecto.</p>
+</li>
+<li>
+<p><strong>El tercero:</strong> el índice único. Lo comprobé quitando el <code>unique</code> de la migración: este test falla. Así que de verdad lo vigila.</p>
+</li>
+</ul>
+<h3 id="paso-3-6-probar-con-los-tests">Paso 3.6: probar con los tests <a class="ancla" href="#paso-3-6-probar-con-los-tests" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">php artisan test --filter=FormacionPlantillaCursoTest
+</code></pre>
+<p>Tienen que salir <strong>3 passed</strong>.</p>
+<pre><code class="language-powershell">php artisan test
+</code></pre>
+<p><strong>Ningún <code>failed</code>.</strong> En mi prueba, con las tres PR, salieron 685 passed y 1 skipped.</p>
+<h3 id="paso-3-7-probar-en-mysql-base-de-pruebas">Paso 3.7: probar en MySQL (base de pruebas) <a class="ancla" href="#paso-3-7-probar-en-mysql-base-de-pruebas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Misma terminal del apartado B y la misma comprobación con <code>db:show</code>.</p>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<p>Tiene que salir <code>create_curso_servicio_table ... DONE</code>.</p>
+<p>En HeidiSQL, sobre <code>erp_pruebas_jorge</code>, mira la tabla:</p>
+<pre><code class="language-sql">SHOW COLUMNS FROM curso_servicio;
+</code></pre>
+<p>Esperado:</p>
+<ul>
+<li><code>obligatorio</code> y <code>por_consumo</code> son <code>tinyint(1)</code>, con valor por defecto <code>1</code> y <code>0</code>;</li>
+<li><code>cantidad_defecto</code> es <code>decimal(10,2)</code> y admite nulos (<code>YES</code>);</li>
+<li><code>orden</code> es <code>smallint unsigned</code>, con valor por defecto <code>0</code>.</li>
+</ul>
+<p>Ahora <strong>monta la plantilla de Python del ejemplo.</strong> Así verás cómo queda, y es la forma de rellenar plantillas hasta que haya una pantalla de catálogo. Ejecuta todo a la vez (F9):</p>
+<pre><code class="language-sql">INSERT INTO curso_catalogo (familia_profesional_id, nivel_curso_id, nombre, descripcion, horas)
+VALUES (12, 0, 'Python básico', 'Prueba de plantilla', 60);
+SET @python = LAST_INSERT_ID();
+
+INSERT INTO servicio (unidad_servicio_id, nombre, descripcion, propio) VALUES
+(1, 'Docencia', 'Prueba', 1),
+(1, 'Aula informática', 'Prueba', 1),
+(3, 'Equipo informático', 'Prueba', 1),
+(3, 'Manual', 'Prueba', 1),
+(4, 'Coffee break', 'Prueba', 1);
+
+INSERT INTO curso_servicio (curso_catalogo_id, servicio_id, obligatorio, por_consumo, orden) VALUES
+(@python, (SELECT id FROM servicio WHERE nombre = 'Docencia'), 1, 0, 1),
+(@python, (SELECT id FROM servicio WHERE nombre = 'Aula informática'), 1, 0, 2),
+(@python, (SELECT id FROM servicio WHERE nombre = 'Equipo informático'), 1, 0, 3),
+(@python, (SELECT id FROM servicio WHERE nombre = 'Manual'), 1, 1, 4),
+(@python, (SELECT id FROM servicio WHERE nombre = 'Coffee break'), 0, 1, 5);
+
+SELECT cs.orden, s.nombre AS servicio, u.codigo AS unidad,
+       cs.obligatorio, cs.cantidad_defecto, cs.por_consumo
+FROM curso_servicio cs
+JOIN curso_catalogo c ON c.id = cs.curso_catalogo_id
+JOIN servicio s ON s.id = cs.servicio_id
+JOIN unidad_servicio u ON u.id = s.unidad_servicio_id
+WHERE c.nombre = 'Python básico'
+ORDER BY cs.orden;
+</code></pre>
+<p>Esperado:</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>orden</th>
+<th>servicio</th>
+<th>unidad</th>
+<th>obligatorio</th>
+<th>cantidad_defecto</th>
+<th>por_consumo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Docencia</td>
+<td>hora</td>
+<td>1</td>
+<td>NULL</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Aula informática</td>
+<td>hora</td>
+<td>1</td>
+<td>NULL</td>
+<td>0</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Equipo informático</td>
+<td>alumno</td>
+<td>1</td>
+<td>NULL</td>
+<td>0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Manual</td>
+<td>alumno</td>
+<td>1</td>
+<td>NULL</td>
+<td>1</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Coffee break</td>
+<td>alumno_dia</td>
+<td>0</td>
+<td>NULL</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Comprueba el índice único:</strong> intenta meter otra vez la docencia en Python.</p>
+<pre><code class="language-sql">INSERT INTO curso_servicio (curso_catalogo_id, servicio_id, orden)
+VALUES ((SELECT id FROM curso_catalogo WHERE nombre = 'Python básico'),
+        (SELECT id FROM servicio WHERE nombre = 'Docencia'), 9);
+</code></pre>
+<p>Tiene que dar error: <code>Duplicate entry '…' for key 'curso_servicio.uq_curso_servicio'</code>.</p>
+<p><strong>Limpia los datos de prueba:</strong></p>
+<pre><code class="language-sql">DELETE FROM curso_servicio;
+DELETE FROM servicio;
+DELETE FROM curso_catalogo;
+</code></pre>
+<p>Deshaz y rehaz la migración:</p>
+<pre><code class="language-powershell">php artisan migrate:rollback --step=1
+</code></pre>
+<p><code>SHOW TABLES LIKE 'curso_servicio';</code> tiene que salir <strong>vacío</strong>.</p>
+<pre><code class="language-powershell">php artisan migrate
+</code></pre>
+<p>Y la tabla <strong>vuelve</strong>.</p>
+<h3 id="paso-3-8-commit-push-y-pr">Paso 3.8: commit, push y PR <a class="ancla" href="#paso-3-8-commit-push-y-pr" aria-label="Enlace a esta sección">#</a></h3>
+<pre><code class="language-powershell">git add app/Models database/migrations tests/Feature/FormacionPlantillaCursoTest.php
+git status
+</code></pre>
+<p>Debe mostrar:</p>
+<ul>
+<li>3 ficheros nuevos (<code>new file</code>): la migración, <code>CursoServicio.php</code> y el test;</li>
+<li><code>CursoCatalogo.php</code> y <code>Servicio.php</code> modificados (<code>modified</code>).</li>
+</ul>
+<p>Nada más.</p>
+<pre><code class="language-powershell">git commit -m &quot;feat(formacion): plantilla de servicios por curso (#PPP)&quot;
+git push -u origin feature/issue-PPP-formacion-plantilla-curso
+</code></pre>
+<p>PR:</p>
+<ul>
+<li><strong>Título:</strong> <code>Formación: plantilla de servicios por curso</code></li>
+<li><strong>Descripción:</strong>
+<pre><code class="language-markdown">Closes #PPP
+
+- Tabla nueva `curso_servicio`: los servicios que lleva normalmente cada curso del catálogo.
+  Columnas: obligatorio (true), cantidad_defecto (solo unidad ud; admite nulos),
+  por_consumo (false; se copia a linea_oferta.por_consumo) y orden.
+  Índice único (curso_catalogo_id, servicio_id).
+- Modelo CursoServicio; relaciones curso_servicios() en CursoCatalogo y Servicio.
+- 3 tests nuevos en FormacionPlantillaCursoTest.
+
+Probado: `php artisan test` en verde; en MySQL, migrate → rollback --step=1 → migrate,
+y la plantilla de ejemplo con el índice único rechazando un duplicado.
+</code></pre>
+</li>
+<li><strong>Reviewer:</strong> otra persona del grupo.</li>
+</ul>
+<hr />
+<h2 id="despues-de-fusionar-tu-base-de-datos-de-trabajo">Después de fusionar: tu base de datos de trabajo <a class="ancla" href="#despues-de-fusionar-tu-base-de-datos-de-trabajo" aria-label="Enlace a esta sección">#</a></h2>
+<p>Cuando las tres PR estén en <code>main</code>, en una terminal <strong>nueva</strong> (sin las variables del apartado B):</p>
+<pre><code class="language-powershell">git switch main
+git pull
+php artisan migrate
+</code></pre>
+<ul>
+<li><strong>Si alguna vez ejecutaste el seeder antiguo,</strong> tendrás el tipo de IVA del 5 % (id 5), porque la migración no lo borra. Quítalo en HeidiSQL: <code>DELETE FROM tipo_iva WHERE id = 5;</code></li>
+<li><strong>Si la migración se para con &quot;La tabla material tiene datos&quot;</strong> (o <code>contrato_docencia</code>), mira qué hay con <code>SELECT * FROM material;</code>. Si son pruebas, bórralas (<code>DELETE FROM material;</code>) y repite <code>php artisan migrate</code>. Si son datos reales, no borres nada y avísanos.</li>
+</ul>
+<h2 id="si-algo-falla">Si algo falla <a class="ancla" href="#si-algo-falla" aria-label="Enlace a esta sección">#</a></h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué pasa</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Antes de eliminar Formación, exporta MariaDB y define ERP_RETIRAR_FORMACION=CONFIRMO_BORRADO</code></td>
+<td>Estás migrando una base nueva sin la variable del apartado B</td>
+<td>Solo en la base de pruebas: <code>$env:ERP_RETIRAR_FORMACION = 'CONFIRMO_BORRADO'</code> y repite</td>
+</tr>
+<tr>
+<td><code>Class &quot;Database\Seeders\FormacionInicialSeeder&quot; not found</code></td>
+<td>Queda un <code>use</code> o el <code>setUp()</code> en el test</td>
+<td>Repite el paso 1.6 a) y c)</td>
+</tr>
+<tr>
+<td><code>Cannot delete or update a parent row</code> al hacer <code>migrate:rollback</code> de los catálogos</td>
+<td>Hay cursos u ofertas que usan los catálogos</td>
+<td>Es lo esperado: protege los datos. Gracias a la transacción no se ha borrado nada</td>
+</tr>
+<tr>
+<td><code>La tabla material tiene datos</code></td>
+<td>Hay filas en <code>material</code> o <code>contrato_docencia</code></td>
+<td>Mira el apartado anterior</td>
+</tr>
+<tr>
+<td><code>db:show</code> no muestra <code>erp_pruebas_jorge</code></td>
+<td>La configuración está en caché o la variable no se ha puesto</td>
+<td><code>php artisan config:clear</code> y repite el apartado B</td>
+</tr>
+<tr>
+<td>Conflicto en el test al hacer <code>git pull</code></td>
+<td>Has empezado la PR 2 antes de fusionar la PR 1</td>
+<td>Pregunta antes de resolverlo</td>
+</tr>
+<tr>
+<td><code>Duplicate entry '…' for key 'curso_servicio.uq_curso_servicio'</code></td>
+<td>Ese servicio ya está en la plantilla de ese curso</td>
+<td>Es lo esperado: un servicio va una sola vez por curso. Si hace falta más cantidad, se cambia en la línea de la oferta</td>
+</tr>
+<tr>
+<td><code>Cannot delete or update a parent row</code> al borrar un curso o un servicio</td>
+<td>Está en alguna plantilla (<code>curso_servicio</code>)</td>
+<td>Quítalo antes de la plantilla y vuelve a borrar</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="y-despues">Y después <a class="ancla" href="#y-despues" aria-label="Enlace a esta sección">#</a></h2>
+<p>Lo siguiente está en <code>2026-12-03_para_jorge.md</code>, etapa 2: adaptar <code>tipo_iva</code> cuando se acuerde el contrato fiscal con Javier y Rodrigo, y la pantalla de oferta para el comercial. <strong>La pantalla de oferta usará la plantilla de la PR 3:</strong> al elegir el curso, crea una línea por cada fila, con la cantidad según la tabla de unidades de la PR 3 y <code>por_consumo</code> copiado. Si el comercial cambia alumnos, días u horas, recalcula las cantidades que no haya tocado a mano. Y no le deja quitar una línea obligatoria.</p>
+<p>Hará falta también una pantalla de catálogo para mantener cursos, servicios y plantillas. Hasta entonces se rellenan con SQL, como en el paso 3.7.</p>
+<p><strong>En el futuro, <code>servicio</code> tendrá dos columnas más,</strong> en una migración nueva:</p>
+<ul>
+<li><strong><code>precio_referencia</code>:</strong> el precio de venta de referencia, nunca un coste. Es <code>decimal</code>, nunca <code>float</code>.</li>
+<li><strong><code>iva_defecto</code>:</strong> el tipo de IVA por defecto, que apunta a <code>tipo_iva</code>. Esta va cuando se acuerde el contrato fiscal.</li>
+</ul>
+<p>Al generar las líneas desde la plantilla, los dos valores se copian a la línea, y el comercial los puede cambiar. <strong>No lo hagas todavía.</strong></p>
+<p>Opcional, si te sobra tiempo: constantes para los ids de los estados (<code>EstadoOferta::BORRADOR = 1</code>, etc.) para que el código no tenga números sueltos.</p>
+<p>¡Ánimo!</p>
+
+</main>
+<p class="arriba"><a href="#">Volver arriba</a></p>
+</body>
+</html>
