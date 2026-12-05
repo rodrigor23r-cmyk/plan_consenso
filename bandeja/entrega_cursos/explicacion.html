@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de cursos: explicación por capas</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+
+<header class="cabecera">
+  <span class="etiqueta">📖 Formación · Catálogo de cursos</span>
+  <h1>El catálogo de cursos, capa a capa</h1>
+  <p class="subtitulo">Una pieza pequeña y completa, hecha como facturación, para que sirva de plantilla.
+  Los comandos para incorporarla están en <a href="paso_a_paso.html">paso_a_paso.html</a>.</p>
+</header>
+
+<nav class="indice">
+  <h2>📋 Contenido</h2>
+  <ol>
+    <li><a href="#que">Qué hace y qué no</a></li>
+    <li><a href="#mapa">El mapa: una capa, un fichero</a></li>
+    <li><a href="#viaje">El viaje de una petición</a></li>
+    <li><a href="#rutas">Rutas y middleware</a></li>
+    <li><a href="#policy">Permisos: la Policy</a></li>
+    <li><a href="#request">Validación: los FormRequest</a></li>
+    <li><a href="#controlador">El controlador</a></li>
+    <li><a href="#servicios">Servicios y regla de negocio</a></li>
+    <li><a href="#menu">Vistas, estilos y menú</a></li>
+    <li><a href="#tests">Los tests</a></li>
+    <li><a href="#decisiones">Decisiones y lo que falta</a></li>
+    <li><a href="#siguiente">Por dónde seguir</a></li>
+  </ol>
+</nav>
+
+<!-- ===================================================== -->
+<h2 id="que">1. 🎯 Qué hace y qué no</h2>
+<div class="dos">
+  <div>
+    <h4>✅ Hace</h4>
+    <ul>
+      <li>Listado del catálogo, de 20 en 20.</li>
+      <li>Buscar por nombre o descripción y filtrar por familia.</li>
+      <li>Editar nombre, descripción, familia, nivel y horas.</li>
+      <li>Una regla de negocio: si el curso tiene ediciones, sus horas no cambian.</li>
+      <li>Enlace en el menú: Gestión comercial → Catálogo de cursos.</li>
+    </ul>
+  </div>
+  <div>
+    <h4>⏸️ Todavía no</h4>
+    <ul>
+      <li>Crear ni borrar cursos.</li>
+      <li>Mostrar sus servicios (docencia, manual, coffee break…).</li>
+      <li>Auditoría de los cambios.</li>
+    </ul>
+    <p>Es un punto de partida, no la versión final. Ver <a href="#siguiente">sección 12</a>.</p>
+  </div>
+</div>
+
+<div class="tabla">
+<table>
+  <tr><th>Quién</th><th>Ver el listado</th><th>Editar</th></tr>
+  <tr><td>Sin sesión</td><td>➡️ a <code>/login</code></td><td>➡️ a <code>/login</code></td></tr>
+  <tr><td>Comercial con permiso para ver propuestas</td><td>✅</td><td>⛔ 403</td></tr>
+  <tr><td>Comercial al que se le ha retirado ese permiso</td><td>⛔ 403</td><td>⛔ 403</td></tr>
+  <tr><td>Administrador</td><td>✅</td><td>✅</td></tr>
+  <tr><td>Cualquier otro rol, o una cuenta desactivada</td><td>⛔ 403</td><td>⛔ 403</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="mapa">2. 🗺️ El mapa: una capa, un fichero</h2>
+<p>Cada fichero tiene <strong>un solo trabajo</strong>. Si no sabes dónde poner algo, pregúntate cuál es su trabajo y busca su fila.</p>
+<div class="tabla">
+<table>
+  <tr><th>Capa</th><th>Fichero</th><th>Su trabajo</th><th>En facturación</th></tr>
+  <tr><td>Rutas</td><td><code>routes/formacion.php</code></td><td>URL → método del controlador, y qué filtros pasa antes</td><td><code>routes/facturacion.php</code></td></tr>
+  <tr><td>Middleware</td><td><code>auth</code>, <code>usuario.activo</code>, <code>can</code> (ya existen)</td><td>Cortar la petición si no hay sesión, la cuenta está desactivada o no hay permiso</td><td>Los mismos y <code>permiso.operativo</code></td></tr>
+  <tr><td>Permisos</td><td><code>app/Policies/CursoCatalogoPolicy.php</code></td><td>«¿Esta persona puede hacer esto?»</td><td><code>FacturaPolicy</code></td></tr>
+  <tr><td>Validación</td><td><code>app/Http/Requests/Formacion/FiltroCursosRequest.php</code><br><code>…/ActualizarCursoRequest.php</code></td><td>«¿Los datos que llegan tienen buena forma?»</td><td><code>FiltroFacturasRequest</code>, <code>ConfirmarAccionFacturaRequest</code></td></tr>
+  <tr><td>Controlador</td><td><code>app/Http/Controllers/Formacion/CursoCatalogoController.php</code></td><td>Coordinar: llamar al servicio y devolver vista o redirección</td><td><code>FacturaController</code>, <code>AccionFacturaController</code></td></tr>
+  <tr><td>Servicio de consulta</td><td><code>app/Services/Formacion/ConsultaCursos.php</code></td><td>Leer de la base de datos para las pantallas. No cambia nada</td><td><code>ConsultaFacturas</code></td></tr>
+  <tr><td>Servicio de acción + regla</td><td><code>app/Services/Formacion/ActualizarCurso.php</code></td><td>Guardar, en una transacción, si las reglas lo permiten</td><td><code>EmitirFactura</code>, <code>AnularFactura</code></td></tr>
+  <tr><td>Modelo</td><td><code>app/Models/CursoCatalogo.php</code> (del #192, sin cambios)</td><td>La tabla y sus relaciones</td><td><code>Factura</code></td></tr>
+  <tr><td>Vistas</td><td><code>resources/views/formacion/cursos/index.blade.php</code><br><code>…/edit.blade.php</code></td><td>Pintar HTML. Sin consultas ni reglas</td><td><code>facturacion/facturas/*.blade.php</code></td></tr>
+  <tr><td>Estilos</td><td><code>public/css/formacion.css</code></td><td>Solo maquetación: lo demás son clases <code>erp-*</code> comunes</td><td><code>public/css/facturacion.css</code></td></tr>
+  <tr><td>Menú</td><td><code>resources/views/layouts/erp.blade.php</code> (compartido)</td><td>El enlace, solo para quien puede verlo</td><td>Su entrada en el mismo fichero</td></tr>
+  <tr><td>Tests</td><td><code>tests/Feature/CatalogoCursosTest.php</code></td><td>Demostrar que todo lo anterior hace lo que dice</td><td><code>PantallasFacturasTest</code>, <code>AccionesFacturaTest</code></td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="viaje">3. 🧭 El viaje de una petición</h2>
+<p>El administrador cambia las horas de «Excel avanzado» y pulsa «Guardar cambios». El navegador envía <code>PUT /formacion/cursos/5</code>. Esto es lo que pasa, en orden. En cada paso la petición puede terminar antes:</p>
+<div class="tabla">
+<table>
+  <tr><th>#</th><th>Paso</th><th>Quién</th><th>Si no se cumple</th></tr>
+  <tr><td>1</td><td>¿Hay una ruta para <code>PUT /formacion/cursos/{número}</code>?</td><td><code>routes/formacion.php</code></td><td>404</td></tr>
+  <tr><td>2</td><td>¿Hay sesión iniciada?</td><td>middleware <code>auth</code></td><td>Redirige a <code>/login</code></td></tr>
+  <tr><td>3</td><td>¿Existe el curso 5? Laravel lo busca y lo convierte en un <code>CursoCatalogo</code></td><td>route model binding</td><td>404</td></tr>
+  <tr><td>4</td><td>¿La cuenta está activa?</td><td>middleware <code>usuario.activo</code></td><td>403</td></tr>
+  <tr><td>5</td><td>¿Puede este usuario editarlo?</td><td>middleware <code>can</code> → <code>CursoCatalogoPolicy::update()</code></td><td>403</td></tr>
+  <tr><td>6</td><td>¿Los datos tienen buena forma? (obligatorios, longitudes, la familia existe, nombre no repetido)</td><td><code>ActualizarCursoRequest</code></td><td>Vuelve al formulario con <code>$errors</code> y <code>old()</code></td></tr>
+  <tr><td>7</td><td>El controlador llama al servicio con los datos validados</td><td><code>CursoCatalogoController::update()</code></td><td>—</td></tr>
+  <tr><td>8</td><td>Transacción, curso bloqueado, ¿se cumplen las reglas? (horas con ediciones)</td><td><code>ActualizarCurso</code></td><td>Deshace todo y vuelve al formulario con el error</td></tr>
+  <tr><td>9</td><td><code>UPDATE curso_catalogo …</code></td><td>Eloquent (<code>$curso-&gt;update()</code>)</td><td>—</td></tr>
+  <tr><td>10</td><td>Redirige a la lista con «Curso «…» guardado.»</td><td>controlador</td><td>—</td></tr>
+  <tr><td>11</td><td>El navegador pide la lista (<code>GET</code>) y la vista pinta el aviso verde</td><td><code>index.blade.php</code></td><td>—</td></tr>
+</table>
+</div>
+<div class="aviso info">
+  <span class="tit">💡 Fíjate en el orden</span>
+  <p>Primero <strong>quién eres</strong> (2-5), después <strong>qué envías</strong> (6), después <strong>si se puede hacer</strong> (8). A un comercial que intenta editar se le responde 403 sin decirle si sus datos eran válidos: no tiene por qué saberlo.</p>
+  <p>El paso 3 va antes que el 4 aunque en la ruta se escriba <code>['auth', 'usuario.activo']</code>: Laravel ordena algunos middleware por prioridad, y la búsqueda del curso (<code>SubstituteBindings</code>) es uno de ellos. Se ha comprobado: con la cuenta desactivada y un curso que no existe, la respuesta es 404.</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="rutas">4. 🛣️ Rutas y middleware</h2>
+<pre><code><span class="titulo">routes/formacion.php</span>Route::middleware(['auth', 'usuario.activo'])        <span class="com">// para todo el grupo</span>
+    ->prefix('formacion/cursos')                    <span class="com">// las URL empiezan así</span>
+    ->name('formacion.cursos.')                     <span class="com">// los nombres empiezan así</span>
+    ->group(function () {
+        Route::get('/', [CursoCatalogoController::class, 'index'])
+            ->can('viewAny', CursoCatalogo::class)->name('index');
+        Route::get('/{curso}/editar', [CursoCatalogoController::class, 'edit'])
+            ->whereNumber('curso')->can('update', 'curso')->name('edit');
+        Route::put('/{curso}', [CursoCatalogoController::class, 'update'])
+            ->whereNumber('curso')->can('update', 'curso')->name('update');
+    });</code></pre>
+<ul>
+  <li><strong>Un middleware</strong> es un filtro por el que pasa la petición antes de llegar al controlador. En Spring sería un <em>Filter</em> o un <em>HandlerInterceptor</em>. Los tres que se usan ya existen en el ERP: no hay que escribir ninguno.</li>
+  <li><strong><code>->can('update', 'curso')</code></strong> añade el middleware <code>can</code>: pregunta a la Policy, pasándole el curso de la URL. Es lo mismo que hace facturación con <code>->can('emitir', 'factura')</code>.</li>
+  <li><strong><code>{curso}</code></strong> se convierte solo en un <code>CursoCatalogo</code>, porque el método del controlador recibe <code>CursoCatalogo $curso</code> (<em>route model binding</em>). Si el id no existe: 404, sin una línea de código.</li>
+  <li><strong><code>whereNumber('curso')</code></strong>: <code>/formacion/cursos/abc</code> ni siquiera encaja con la ruta.</li>
+  <li><strong>Los nombres</strong> (<code>formacion.cursos.edit</code>) se usan en vistas y tests con <code>route('formacion.cursos.edit', $curso)</code>. Si un día cambia la URL, nada más cambia.</li>
+  <li>El fichero se carga desde <code>routes/web.php</code> con una línea: <code>require __DIR__.'/formacion.php';</code>, igual que facturación.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="policy">5. 🔐 Permisos: la Policy</h2>
+<pre><code><span class="titulo">app/Policies/CursoCatalogoPolicy.php</span>public function viewAny(Usuario $usuario): bool
+{
+    return $usuario->esAdministrador()
+        || ($usuario->tieneNivel('comercial') &amp;&amp; $usuario->puedeAccederModulo('propuestas', 'ver'));
+}
+
+public function update(Usuario $usuario, CursoCatalogo $curso): bool
+{
+    return $usuario->esAdministrador();
+}</code></pre>
+<ul>
+  <li>Laravel la encuentra <strong>por el nombre</strong>: <code>CursoCatalogo</code> → <code>CursoCatalogoPolicy</code> en <code>app/Policies</code>. No hay que registrarla.</li>
+  <li>La misma Policy se usa en tres sitios: en la ruta (<code>->can()</code>), en la vista (<code>@can('update', $curso)</code>, para enseñar o no el enlace) y en el menú (<code>$usuarioActual-&gt;can('viewAny', …)</code>). <strong>Una sola fuente de verdad.</strong></li>
+  <li><code>esAdministrador()</code>, <code>tieneNivel()</code> y <code>puedeAccederModulo()</code> están en el modelo <code>Usuario</code> y ya devuelven <code>false</code> si la cuenta está desactivada.</li>
+</ul>
+
+<h3>Por qué el comercial necesita el permiso de propuestas</h3>
+<p>En el ERP, los permisos de cada rol se pueden cambiar desde <strong>Administración → Roles y permisos</strong> (tabla <code>rol_acceso_permiso</code>). Javier tiene un test que lo exige: si a un rol se le retiran todos los permisos, deja de ver cualquier módulo en el menú.</p>
+<p>La primera versión miraba solo el nombre del rol (<code>tieneNivel('comercial')</code>). Ese test de Javier falló: un comercial sin ningún permiso seguía viendo «Catálogo de cursos». La solución fue apoyarse en el permiso de <strong>propuestas</strong>, que es donde el comercial ofrece los cursos. Si el administrador se lo retira, también pierde el catálogo. Es la misma comprobación que hace <code>FacturaPolicy</code> con <code>puedeAccederModulo('facturas', 'ver')</code>.</p>
+<div class="aviso info">
+  <span class="tit">💡 Lección</span>
+  <p>Pasa siempre la suite completa (<code>php artisan test</code>), no solo tus tests. Los tests de los demás protegen reglas que tú no conoces.</p>
+</div>
+<div class="aviso ojo">
+  <span class="tit">⚠️ Por qué el catálogo no tiene su propio permiso en la matriz</span>
+  <p>Lo ideal sería un permiso «cursos» propio, marcable en Roles y permisos. Pero un módulo nuevo en la matriz exige tocar <code>config/erp.php</code> y <code>config/modulos_publicos.php</code>, y eso <strong>publica la tabla en el CRUD genérico</strong> (<code>/modulos/…</code>), que la editaría sin pasar por esta Policy ni por la regla de las horas. Además son ficheros de Javier. Cuando el catálogo crezca, se puede hablar con él; mientras tanto, apoyarse en propuestas es seguro y no pisa a nadie.</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="request">6. ✅ Validación: los FormRequest</h2>
+<p>Un FormRequest es una clase que valida la petición <strong>antes</strong> de que se ejecute el controlador. Basta con ponerla como tipo del parámetro: <code>update(ActualizarCursoRequest $request, …)</code>. Si falla, Laravel vuelve solo a la página anterior con los errores. En Spring sería <code>@Valid</code> con anotaciones en un DTO.</p>
+<pre><code><span class="titulo">app/Http/Requests/Formacion/ActualizarCursoRequest.php</span>'nombre' => ['required', 'string', 'max:90',
+    Rule::unique('curso_catalogo', 'nombre')->ignore($this->route('curso'))],
+'descripcion' => ['required', 'string', 'max:180'],
+'horas' => ['required', 'integer', 'min:1', 'max:2000'],
+'familia_profesional_id' => ['required', 'integer', Rule::exists('familia_profesional', 'id')],
+'nivel_curso_id' => ['required', 'integer', Rule::exists('nivel_curso', 'id')],</code></pre>
+<ul>
+  <li><strong>Las longitudes son las de las columnas</strong> (<code>nombre</code> 90, <code>descripcion</code> 180). Sin ellas, MySQL cortaría o daría error.</li>
+  <li><strong><code>Rule::exists</code></strong>: que no envíen a mano (con las herramientas del navegador) una familia que no existe.</li>
+  <li><strong><code>Rule::unique(…)->ignore(…)</code></strong>: no puede haber otro curso con el mismo nombre, pero el propio curso no cuenta. Sin <code>ignore</code>, guardar un curso sin cambiarle el nombre daría «Ya existe».</li>
+  <li><strong><code>messages()</code> y <code>attributes()</code></strong>: el ERP no tiene traducciones de validación instaladas; sin ellos los errores saldrían en inglés («The nombre field is required»).</li>
+  <li><strong>No hay <code>authorize()</code></strong>: quién puede ya lo decidió la Policy en la ruta, antes de llegar aquí.</li>
+  <li><strong><code>FiltroCursosRequest</code></strong> hace lo mismo con los filtros de la URL (<code>?q=excel&amp;familia=12</code>) y ofrece <code>busqueda()</code> y <code>familia()</code> ya limpios. Copia de <code>FiltroFacturasRequest</code>, incluido el detalle de que buscar «0» funcione (en PHP, <code>"0"</code> es falso).</li>
+</ul>
+<div class="aviso info">
+  <span class="tit">💡 Validación ≠ regla de negocio</span>
+  <p><strong>Validación</strong>: se decide mirando solo el formulario. «Las horas son un número entre 1 y 2000». Va en el FormRequest.<br>
+  <strong>Regla de negocio</strong>: depende de cómo están los datos al guardar. «Si el curso tiene ediciones, las horas no cambian». Va en el servicio, dentro de la transacción. El nombre único es un caso intermedio: se deja en el FormRequest porque Laravel lo resuelve en una línea y no hay una restricción <code>UNIQUE</code> en la tabla.</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="controlador">7. 🎛️ El controlador</h2>
+<pre><code><span class="titulo">app/Http/Controllers/Formacion/CursoCatalogoController.php</span>public function __construct(private readonly ConsultaCursos $consulta) {}
+
+public function update(ActualizarCursoRequest $request, CursoCatalogo $curso, ActualizarCurso $servicio): RedirectResponse
+{
+    $guardado = $servicio->actualizar($curso->id, $request->validated());
+
+    return redirect()->route('formacion.cursos.index')
+        ->with('exito', "Curso «{$guardado->nombre}» guardado.");
+}</code></pre>
+<ul>
+  <li><strong>Delgado</strong>: ni una consulta, ni un <code>if</code> de negocio. Recibe, delega, responde.</li>
+  <li><strong>Inyección de dependencias</strong>: Laravel crea <code>ConsultaCursos</code> y <code>ActualizarCurso</code> solo, como Spring con <code>@Autowired</code>. La consulta se usa en dos métodos (va en el constructor); la acción, en uno (va en el método). Igual que en facturación.</li>
+  <li><strong><code>$request-&gt;validated()</code></strong>: solo los campos con regla. Si alguien añade al formulario <code>created_at</code> o <code>id</code>, no llegan al servicio.</li>
+  <li><strong>Post/Redirect/Get</strong>: después de guardar se redirige. Si el usuario recarga, el navegador repite el <code>GET</code> de la lista, no el <code>PUT</code>.</li>
+  <li><strong>Sin try/catch</strong>: si el servicio lanza <code>ValidationException</code>, Laravel vuelve al formulario con el mensaje.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="servicios">8. ⚙️ Servicios, base de datos y regla de negocio</h2>
+<h3>ConsultaCursos: leer sin cambiar nada</h3>
+<pre><code><span class="titulo">app/Services/Formacion/ConsultaCursos.php</span>return CursoCatalogo::query()
+    ->with(['familia_profesional:id,codigo,nombre', 'nivel_curso:id,codigo'])
+    ->withCount('curso_edicions')
+    ->when($busqueda !== null, …)          <span class="com">// solo si hay búsqueda</span>
+    ->when($familiaId !== null, …)         <span class="com">// solo si hay familia</span>
+    ->orderBy('nombre')->orderBy('id')
+    ->paginate(self::POR_PAGINA);</code></pre>
+<ul>
+  <li><strong><code>with()</code> evita el problema N+1.</strong> Sin él, la vista haría una consulta por fila para sacar la familia (20 filas = 20 consultas más). Con él, son 2 consultas para toda la página.</li>
+  <li><strong><code>withCount()</code></strong> añade a cada curso <code>curso_edicions_count</code>, contado en la misma consulta.</li>
+  <li><strong><code>paginate(20)</code></strong> hace dos consultas (el total y las 20 filas) y devuelve un objeto que la vista sabe pintar con <code>$cursos-&gt;links()</code>. El controlador le añade <code>withQueryString()</code>: los enlaces «Siguiente» conservan <code>?q=…&amp;familia=…</code>.</li>
+  <li><strong><code>orderBy('id')</code> después del nombre</strong>: si dos cursos se ordenan igual, el id desempata y ninguno sale en dos páginas a la vez.</li>
+</ul>
+
+<h3>ActualizarCurso: guardar con una regla</h3>
+<pre><code><span class="titulo">app/Services/Formacion/ActualizarCurso.php</span>return DB::transaction(function () use ($cursoId, $datos): CursoCatalogo {
+    $curso = CursoCatalogo::query()->lockForUpdate()->findOrFail($cursoId);
+
+    $this->comprobarHoras($curso, (int) $datos['horas']);   <span class="com">// la regla</span>
+
+    $curso->update($datos);
+
+    return $curso;
+});
+
+private function comprobarHoras(CursoCatalogo $curso, int $horasNuevas): void
+{
+    if ($horasNuevas === $curso->horas || ! $curso->curso_edicions()->exists()) {
+        return;
+    }
+    throw ValidationException::withMessages(['horas' => '…']);
+}</code></pre>
+<ul>
+  <li><strong><code>DB::transaction</code></strong>: todo o nada. Si la regla lanza la excepción, no se guarda nada, tampoco el nombre que también habías cambiado (hay un test que lo comprueba).</li>
+  <li><strong><code>lockForUpdate()</code></strong>: lee el curso bloqueándolo hasta el final de la transacción. Si dos administradores guardan a la vez, el segundo espera y lee lo que guardó el primero. Es <code>SELECT … FOR UPDATE</code>, como en <code>AnularFactura</code>.</li>
+  <li><strong><code>ValidationException</code></strong>: una regla de negocio incumplida se trata como un error del formulario. El usuario vuelve a la pantalla con el mensaje junto al campo <code>horas</code>.</li>
+  <li><strong>La pantalla también avisa</strong> (y pone las horas en solo lectura), pero <strong>quien decide es el servicio</strong>: la pantalla se puede saltar enviando la petición a mano.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="menu">9. 🎨 Vistas, estilos y menú</h2>
+<h3>Lo que usan las vistas</h3>
+<div class="tabla">
+<table>
+  <tr><th>Pieza</th><th>Para qué</th></tr>
+  <tr><td><code>@extends('layouts.erp')</code> + <code>@section('contenido')</code></td><td>Cabecera, menú lateral y pie del ERP. La vista solo rellena el centro.</td></tr>
+  <tr><td><code>&lt;x-erp.tabla&gt;</code>, <code>&lt;x-erp.accion&gt;</code>, <code>&lt;x-erp.aviso&gt;</code>, <code>&lt;x-erp.vacio&gt;</code>, <code>&lt;x-erp.formulario&gt;</code></td><td>Componentes comunes del ERP (<code>resources/views/components/erp</code>). Con ellos, la pantalla se ve como las demás sin escribir CSS.</td></tr>
+  <tr><td>Clases <code>erp-filtros erp-filtros-linea</code>, <code>erp-tabla-marco</code>, <code>erp-tabla-numero</code>, <code>erp-error</code></td><td>Estilos comunes de filtros, tablas y errores.</td></tr>
+  <tr><td><code>@can('update', $curso)</code></td><td>El nombre es un enlace solo para quien puede editar.</td></tr>
+  <tr><td><code>@csrf</code></td><td>Un token oculto: sin él, Laravel rechaza el formulario (419). Protege de envíos desde otras webs.</td></tr>
+  <tr><td><code>@method('PUT')</code></td><td>HTML solo envía GET o POST; esto le dice a Laravel que es un PUT.</td></tr>
+  <tr><td><code>old('nombre', $curso-&gt;nombre)</code></td><td>Si la validación falla, el campo vuelve con lo que habías escrito, no con lo guardado.</td></tr>
+  <tr><td><code>@error('nombre') … @enderror</code></td><td>El mensaje de error de ese campo, debajo de él, y <code>aria-invalid</code> para el borde rojo.</td></tr>
+  <tr><td><code>session('exito')</code></td><td>El mensaje que el controlador puso con <code>-&gt;with()</code>. Solo dura una petición.</td></tr>
+  <tr><td><code>{{ $cursos-&gt;links() }}</code></td><td>El paginador, con la vista común del ERP.</td></tr>
+  <tr><td>El globo flotante (no lo escribes tú)</td><td>El layout lee <code>$errors</code> y el mensaje de éxito, y <code>erp-feedback.js</code> los enseña también en un globo junto al campo o al botón. Por eso el éxito y el primer error salen dos veces: en la página y en el globo. Pasa igual en almacenes o en facturación.</td></tr>
+  <tr><td><code>{{ … }}</code></td><td>Escapa el HTML: si un curso se llama <code>&lt;script&gt;</code>, se ve el texto, no se ejecuta.</td></tr>
+</table>
+</div>
+<p><strong><code>public/css/formacion.css</code></strong> solo maqueta (anchos, rejilla del formulario). Colores, bordes y botones vienen de las clases <code>erp-*</code>, que respetan el tema claro u oscuro del ERP.</p>
+
+<h3>El menú: el único cambio en un fichero compartido</h3>
+<p>En <code>resources/views/layouts/erp.blade.php</code> se añaden tres cosas en el grupo «Gestión comercial», igual que hace «Compras y aprovisionamiento» en logística:</p>
+<pre><code><span class="titulo">1. Junto a $mostrarRegistroActividad</span>$mostrarCursos =
+$grupo === 'Gestión comercial'
+&amp;&amp; \Illuminate\Support\Facades\Route::has('formacion.cursos.index')
+&amp;&amp; ($usuarioActual?->can('viewAny', \App\Models\CursoCatalogo::class) ?? false);</code></pre>
+<pre><code><span class="titulo">2. En $grupoActivo y en $mostrarGrupo</span>|| ($mostrarCursos &amp;&amp; request()->routeIs('formacion.cursos.*'))   <span class="com">// $grupoActivo: el grupo se abre</span>
+|| $mostrarCursos                                                <span class="com">// $mostrarGrupo: el grupo se muestra</span></code></pre>
+<pre><code><span class="titulo">3. El enlace, después del @endforeach de los módulos</span>@if($mostrarCursos)
+    &lt;a href="{{ route('formacion.cursos.index') }}" data-erp-buscar="formación cursos catálogo"
+       class="{{ request()->routeIs('formacion.cursos.*') ? 'active' : '' }}"
+       @if(request()->routeIs('formacion.cursos.*')) aria-current="page" @endif&gt;
+        Catálogo de cursos
+    &lt;/a&gt;
+@endif</code></pre>
+
+<!-- ===================================================== -->
+<h2 id="tests">10. 🧪 Los tests</h2>
+<p><code>tests/Feature/CatalogoCursosTest.php</code> tiene 15 tests. Usan <strong>usuarios reales</strong> con su rol (los roles los crean las migraciones) y sus permisos en la base de datos, y hacen peticiones como un navegador: <code>$this-&gt;get(…)</code>, <code>$this-&gt;put(…)</code>.</p>
+<div class="tabla">
+<table>
+  <tr><th>Capa</th><th>Tests</th></tr>
+  <tr><td>Middleware</td><td>Sin sesión → <code>/login</code> · Cuenta desactivada → 403 · Curso inexistente → 404</td></tr>
+  <tr><td>Policy</td><td>Logística → 403 · El comercial ve, sin enlace de editar, y su <code>PUT</code> da 403 sin cambiar nada · Comercial sin permiso de propuestas → 403 · El administrador edita · El menú solo sale a quien puede</td></tr>
+  <tr><td>FormRequest</td><td>Datos mal escritos: no se guarda y los mensajes salen en castellano · Nombre repetido rechazado, el propio sí · Filtro con una familia inexistente</td></tr>
+  <tr><td>Regla de negocio</td><td>Con ediciones no cambian las horas y no se guarda nada · Con ediciones sí cambia lo demás</td></tr>
+  <tr><td>Consulta</td><td>Busca por nombre o descripción y filtra por familia · De 20 en 20 y la página 2 conserva el filtro</td></tr>
+</table>
+</div>
+<div class="aviso ok">
+  <span class="tit">✅ ¿Los tests detectan fallos de verdad?</span>
+  <p>Se comprobó metiendo seis errores a propósito, de uno en uno: dejar editar al comercial, no exigirle el permiso de propuestas, quitar la regla de las horas, quitar <code>withQueryString()</code>, quitar el <code>ignore()</code> del nombre único y quitar el <code>->can()</code> de la ruta <code>PUT</code>. Cada uno hace fallar un test. Quitados los errores, los 15 vuelven a verde.</p>
+</div>
+<p>Además: la suite completa pasa (0 fallos, incluidos los tests del buscador de Javier), los 15 tests pasan también contra MySQL 8.4, y la auditoría del CI (<code>scripts/auditar-plataforma.php</code>) es correcta.</p>
+
+<!-- ===================================================== -->
+<h2 id="decisiones">11. ⚖️ Decisiones y lo que falta</h2>
+<div class="tabla">
+<table>
+  <tr><th>Decisión</th><th>Por qué</th><th>¿Confirmar?</th></tr>
+  <tr><td>Comercial ve; administrador ve y edita</td><td>Lo pidió Rodrigo</td><td>¿Y el coordinador? Su rol dice «Coordinación de proyectos, trabajos y formación». Sería una línea en la Policy y un test.</td></tr>
+  <tr><td>El comercial ve el catálogo si puede ver propuestas</td><td>Que retirar permisos en Roles y permisos funcione también aquí (test del buscador de Javier)</td><td>Con Javier, si algún día el catálogo tiene permiso propio</td></tr>
+  <tr><td>Horas fijas si hay ediciones</td><td>Regla de ejemplo, para enseñar dónde va una regla de negocio</td><td>Sí, con el cliente</td></tr>
+  <tr><td>Nombre de curso único</td><td>Evita dos cursos iguales en el desplegable de una oferta</td><td>Sí, con el cliente</td></tr>
+  <tr><td>En el menú, dentro de «Gestión comercial»</td><td>El catálogo es lo que vende el comercial</td><td>Opcional</td></tr>
+  <tr><td>Sin auditoría</td><td>El ERP audita con triggers en tablas concretas; añadir una tabla es otra migración</td><td>Más adelante</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="siguiente">12. 🚀 Por dónde seguir</h2>
+<p>Ideas en orden de dificultad. Cada una es un PR pequeño. Para cada una, mira qué fila del <a href="#mapa">mapa</a> toca:</p>
+<ol>
+  <li><strong>Filtrar también por nivel.</strong> Toca: <code>FiltroCursosRequest</code> (una regla y un método), <code>ConsultaCursos::listado()</code> (un <code>when</code>), la vista (un <code>&lt;select&gt;</code>) y un test.</li>
+  <li><strong>Que el coordinador vea el catálogo</strong> (si se confirma). Toca: la Policy (una línea) y un test.</li>
+  <li><strong>Crear cursos.</strong> Rutas <code>create</code> y <code>store</code>, <code>create()</code> en la Policy, el mismo formulario (sácalo a un parcial, <code>_campos.blade.php</code>, para no repetirlo) y un servicio <code>CrearCurso</code>. El FormRequest sirve casi igual: renómbralo a <code>GuardarCursoRequest</code>.</li>
+  <li><strong>La ficha del curso con sus servicios</strong> (docencia, manual, coffee break…). Ruta <code>show</code>, <code>view()</code> en la Policy y en <code>ConsultaCursos</code> un método <code>ficha()</code> que cargue <code>curso_servicios.servicio</code> con <code>with()</code>. Aquí ya entra la tabla <code>curso_servicio</code> del #192.</li>
+</ol>
+<div class="aviso info">
+  <span class="tit">💡 Un truco para no perderte</span>
+  <p>Empieza siempre por el <strong>test</strong>: escribe lo que el usuario debería ver o no ver, ejecútalo (saldrá en rojo) y ve rellenando capas, de arriba abajo del mapa, hasta que salga en verde.</p>
+</div>
+
+<p class="pie">Código en <code>codigo/</code> (13 ficheros: 11 nuevos y 2 cambiados). Probado el 5 de diciembre de 2026 sobre <code>main</code> con el PR #192 arreglado.</p>
+
+</main>
+</body>
+</html>

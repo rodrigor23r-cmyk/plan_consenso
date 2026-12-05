@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de cursos: paso a paso</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+
+<header class="cabecera">
+  <span class="etiqueta">🎓 Formación · Catálogo de cursos</span>
+  <h1>Incorporar el catálogo de cursos, paso a paso</h1>
+  <p class="subtitulo">Comandos para PowerShell en Windows, en orden. Unos 20-30 minutos, con calma.
+  La explicación de cada capa está en <a href="explicacion.html">explicacion.html</a>: léela antes o después, pero léela.</p>
+</header>
+
+<div class="aviso info">
+  <span class="tit">💡 Qué vas a hacer, en una frase</span>
+  <p>Crear una rama nueva desde <code>main</code> (con el #192 ya fusionado), copiar 13 ficheros, probar y abrir un PR. <strong>No hay migraciones</strong>: el catálogo usa tablas que ya existen.</p>
+</div>
+
+<nav class="indice">
+  <h2>📋 Pasos</h2>
+  <ol>
+    <li><a href="#p1">Antes de empezar</a></li>
+    <li><a href="#p2">Rama nueva desde main</a></li>
+    <li><a href="#p3">Copiar los ficheros</a></li>
+    <li><a href="#p4">Pasar los tests</a></li>
+    <li><a href="#p5">Revisar el formato</a></li>
+    <li><a href="#p6">Verlo en el navegador</a></li>
+    <li><a href="#p7">Commit y push</a></li>
+    <li><a href="#p8">El PR en GitHub</a></li>
+    <li><a href="#p9">Si algo falla</a></li>
+  </ol>
+</nav>
+
+<div class="aviso ojo">
+  <span class="tit">⚠️ Las tres reglas de siempre</span>
+  <ul>
+    <li><strong>Nunca</strong> <code>git push --force</code> ni <code>git add .</code></li>
+    <li>Pint <strong>solo</strong> sobre los ficheros nuevos (paso 5). Nunca sobre <code>routes/web.php</code> ni sobre <code>layouts/erp.blade.php</code>: son de todos.</li>
+    <li>Si algo no sale como dice la guía, <strong>para y pregunta</strong>.</li>
+  </ul>
+</div>
+
+<!-- 1 -->
+<section class="paso" id="p1">
+  <h2><span class="numero">1</span> Antes de empezar</h2>
+  <ul class="check">
+    <li>El <strong>PR #192 está fusionado</strong> en <code>main</code>. El catálogo necesita las familias profesionales y los niveles que carga su migración.</li>
+    <li>Tu copia no tiene cambios sin guardar: <code>git status</code> dice <code>nothing to commit, working tree clean</code>.</li>
+    <li>Laragon (MySQL) está arrancado.</li>
+  </ul>
+<pre><code><span class="titulo">PowerShell</span>$ERP = "C:\ruta\a\tu\ERP_consultoria"      <span class="com"># la carpeta del repositorio</span>
+$ENTREGA = "C:\ruta\a\entrega_cursos"     <span class="com"># la carpeta que te he pasado</span>
+cd $ERP
+git status</code></pre>
+</section>
+
+<!-- 2 -->
+<section class="paso" id="p2">
+  <h2><span class="numero">2</span> Rama nueva desde main</h2>
+<pre><code>git switch main
+git pull
+php artisan migrate
+git switch -c feature/formacion-catalogo-cursos</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>En <code>migrate</code>: <code>Nothing to migrate</code> o las tres <code>2026_12_05_*</code> del #192 con <code>DONE</code>. Al final: <code>Switched to a new branch 'feature/formacion-catalogo-cursos'</code>.</p>
+  </div>
+  <div class="aviso info"><span class="tit">💡 Una rama, una cosa</span>
+    <p>La rama sale de <code>main</code>, no de la del #192. Así el PR solo contiene el catálogo y se revisa en un rato.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="paso" id="p3">
+  <h2><span class="numero">3</span> Copiar los ficheros</h2>
+<pre><code>Copy-Item -Path "$ENTREGA\codigo\*" -Destination $ERP -Recurse -Force
+git status --short</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver exactamente esto (2 cambiados y 7 líneas nuevas, que son 11 ficheros)</span>
+<pre><code> M resources/views/layouts/erp.blade.php
+ M routes/web.php
+?? app/Http/Controllers/Formacion/
+?? app/Http/Requests/Formacion/
+?? app/Policies/CursoCatalogoPolicy.php
+?? app/Services/Formacion/
+?? public/css/formacion.css
+?? resources/views/formacion/
+?? routes/formacion.php
+?? tests/Feature/CatalogoCursosTest.php</code></pre>
+    <p>Git enseña las carpetas nuevas sin abrirlas. Para verlas fichero a fichero: <code>git status --short --untracked-files=all</code>.</p>
+  </div>
+  <div class="aviso ojo"><span class="tit">⚠️ Los dos ficheros compartidos</span>
+    <p><code>routes/web.php</code> (1 línea) y <code>layouts/erp.blade.php</code> (el enlace del menú) se copian <strong>enteros</strong>. Si <code>main</code> los ha cambiado después del 5 de diciembre, borrarías esos cambios. Compruébalo:</p>
+<pre><code>git diff --stat</code></pre>
+    <p>Debe decir <code>routes/web.php | 1 +</code> y <code>resources/views/layouts/erp.blade.php | 19 ++++++++++++++++++-</code>. Si salen más líneas, deshazlo con <code>git checkout -- routes/web.php resources/views/layouts/erp.blade.php</code> y añade los cambios a mano (están en <a href="explicacion.html#menu">explicacion.html, sección 9</a>).</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="paso" id="p4">
+  <h2><span class="numero">4</span> Pasar los tests</h2>
+<pre><code>php artisan test --filter=CatalogoCursosTest
+php artisan test</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>En el primero, <code>PASS Tests\Feature\CatalogoCursosTest</code> con <strong>15</strong> tests en verde. En el segundo, <strong>0 failed</strong> en la última línea (el 5 de diciembre: <code>817 passed, 1 skipped</code>).</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="paso" id="p5">
+  <h2><span class="numero">5</span> Revisar el formato (Pint)</h2>
+<pre><code>vendor\bin\pint --test app/Policies/CursoCatalogoPolicy.php app/Http/Controllers/Formacion app/Http/Requests/Formacion app/Services/Formacion routes/formacion.php tests/Feature/CatalogoCursosTest.php</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><code>"result":"passed"</code>.</div>
+  <div class="aviso info"><span class="tit">💡 ¿Y routes/web.php?</span>
+    <p>En <code>main</code> ya no pasa Pint (orden de los <code>use</code>), desde antes de este cambio. No es tuyo: no lo formatees, o el PR se llenaría de cambios ajenos.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="paso" id="p6">
+  <h2><span class="numero">6</span> Verlo en el navegador</h2>
+  <p>No hay cursos todavía. Mete tres de ejemplo en tu base de datos local (HeidiSQL → tu base de datos → pestaña Consulta → <kbd>F9</kbd>):</p>
+<pre><code><span class="titulo">SQL (solo en tu base de datos local)</span>INSERT INTO curso_catalogo (familia_profesional_id, nivel_curso_id, nombre, descripcion, horas, created_at, updated_at) VALUES
+(12, 2, 'Excel avanzado', 'Tablas dinámicas, fórmulas y macros sencillas', 20, NOW(), NOW()),
+(3, 1, 'Contabilidad básica', 'Plan General Contable para no contables', 30, NOW(), NOW()),
+(21, 2, 'Prevención de riesgos laborales', 'Nivel básico para trabajadores de oficina', 60, NOW(), NOW());</code></pre>
+  <p>Arranca el ERP como siempre, entra con tu usuario <strong>administrador</strong> y abre <strong>Gestión comercial → Catálogo de cursos</strong> (o <code>/formacion/cursos</code>).</p>
+  <ul class="check">
+    <li>Sale la lista con familia, nivel, horas y ediciones.</li>
+    <li>Buscar «excel» deja solo un curso. Elegir la familia «Administración y Gestión» deja otro. «Limpiar» los devuelve todos.</li>
+    <li>Pulsar el nombre de un curso abre «Editar curso».</li>
+    <li>Borrar el nombre y guardar: vuelve al formulario con «Falta el nombre.» en rojo y el resto de lo que habías escrito.</li>
+    <li>Cambiar las horas y guardar: vuelve a la lista con «Curso «…» guardado.» en verde.</li>
+  </ul>
+  <div class="aviso info"><span class="tit">💡 Para ver lo que ve un comercial</span>
+    <p>Entra con un usuario de rol <code>comercial</code> que tenga permiso para ver propuestas (Administración → Roles y permisos): ve la lista, pero los nombres no son enlaces, y <code>/formacion/cursos/1/editar</code> da <strong>403</strong>.</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="paso" id="p7">
+  <h2><span class="numero">7</span> Commit y push</h2>
+<pre><code>git add app/Http/Controllers/Formacion app/Http/Requests/Formacion app/Policies/CursoCatalogoPolicy.php app/Services/Formacion public/css/formacion.css resources/views/formacion resources/views/layouts/erp.blade.php routes/formacion.php routes/web.php tests/Feature/CatalogoCursosTest.php
+git status --short
+git commit -m "feat(formacion): catálogo de cursos, listado y edición (#131)"
+git push -u origin feature/formacion-catalogo-cursos</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>Antes del commit, <strong>13</strong> líneas: 2 con <code>M</code> y 11 con <code>A</code>. En el push: <code>* [new branch] feature/formacion-catalogo-cursos -&gt; feature/formacion-catalogo-cursos</code>.</p>
+  </div>
+  <p><code>-u</code> enlaza tu rama con la de GitHub: los siguientes push de esta rama ya son solo <code>git push</code>.</p>
+</section>
+
+<!-- 8 -->
+<section class="paso" id="p8">
+  <h2><span class="numero">8</span> El PR en GitHub</h2>
+  <p>GitHub muestra un aviso amarillo con «Compare &amp; pull request». Púlsalo.</p>
+  <ul class="check">
+    <li><strong>base:</strong> <code>main</code> · <strong>compare:</strong> <code>feature/formacion-catalogo-cursos</code>.</li>
+    <li><strong>Files changed:</strong> 13 ficheros. Ninguna migración.</li>
+    <li><strong>Checks:</strong> los 5 en verde ✅.</li>
+    <li>Pide revisión. <strong>No lo fusiones tú.</strong> Cuando esté aprobado: «Squash and merge».</li>
+  </ul>
+  <p>Título: <code>Catálogo de cursos: listado y edición</code>. Descripción:</p>
+<pre><code>Refs #131
+
+## Qué hace
+- Gestión comercial → Catálogo de cursos (`/formacion/cursos`).
+- El comercial (con permiso para ver propuestas) ve el listado; el administrador ve y edita.
+- Buscar por nombre o descripción, filtrar por familia profesional, de 20 en 20.
+- Editar nombre, descripción, familia, nivel y horas.
+- Regla: un curso con ediciones no cambia sus horas.
+
+## Capas
+Rutas (`routes/formacion.php`) → middleware (`auth`, `usuario.activo`, `can`)
+→ `CursoCatalogoPolicy` → FormRequest → `CursoCatalogoController`
+→ servicios `ConsultaCursos` / `ActualizarCurso` → Eloquent → vistas `formacion/cursos`.
+
+## Cómo probarlo
+- `php artisan test --filter=CatalogoCursosTest` (15 tests).
+- Sin migraciones: usa `curso_catalogo`, `familia_profesional` y `nivel_curso`.
+
+## Por confirmar con el cliente
+- ¿El nombre de un curso es único?
+- ¿Las horas de un curso con ediciones quedan fijas?
+- ¿El coordinador debe ver el catálogo?</code></pre>
+</section>
+
+<!-- 9 -->
+<section class="paso" id="p9">
+  <h2><span class="numero">9</span> Si algo falla</h2>
+  <div class="tabla">
+  <table>
+    <tr><th>Mensaje o síntoma</th><th>Qué significa</th><th>Qué hacer</th></tr>
+    <tr><td><code>Route [formacion.cursos.index] not defined</code></td><td>Falta la línea de <code>routes/web.php</code>.</td><td>Comprueba que al final está <code>require __DIR__.'/formacion.php';</code>. Si cambiaste rutas con la caché activada: <code>php artisan route:clear</code>.</td></tr>
+    <tr><td>No sale «Catálogo de cursos» en el menú</td><td>Tu usuario no es administrador ni un comercial con permiso para ver propuestas, o falta el cambio del layout.</td><td>Mira tu rol en Administración → Usuarios y sus permisos en Roles y permisos. Mira el paso 3.</td></tr>
+    <tr><td><strong>403</strong> al abrir la lista</td><td>Lo mismo: la Policy dice que no.</td><td>Es lo esperado para cualquier rol que no sea administrador, o comercial con permiso de propuestas.</td></tr>
+    <tr><td>El desplegable de familias sale vacío</td><td>Tu base de datos no tiene los catálogos del #192.</td><td><code>php artisan migrate:status</code>: las <code>2026_12_05_*</code> deben estar en <code>Ran</code>.</td></tr>
+    <tr><td>La página sale sin estilos</td><td>No se ha copiado <code>public/css/formacion.css</code>.</td><td>Repite el paso 3.</td></tr>
+    <tr><td>Un test en rojo</td><td>Algo no se copió bien, o <code>main</code> ha cambiado algo que te afecta.</td><td>No hagas commit. Copia el error y pregunta.</td></tr>
+  </table>
+  </div>
+</section>
+
+<p class="pie">📎 Contenido de la carpeta: <code>paso_a_paso.html</code> (esta guía), <code>explicacion.html</code> (las capas, una a una), <code>estilo.css</code> y <code>codigo/</code> (13 ficheros). Probado el 5 de diciembre de 2026 sobre <code>main</code> con el #192 arreglado.</p>
+
+</main>
+</body>
+</html>
