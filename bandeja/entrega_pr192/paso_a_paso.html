@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #192: paso a paso</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+
+<header class="cabecera">
+  <span class="etiqueta">🛠️ Formación · PR #192 · issue #131</span>
+  <h1>Arreglar el PR #192, paso a paso</h1>
+  <p class="subtitulo">Comandos para PowerShell en Windows, en el orden exacto. Unos 30-40 minutos, casi todo esperando a los tests.
+  El porqué de cada cambio está en <a href="explicacion.html">explicacion.html</a>.</p>
+</header>
+
+<div class="aviso info">
+  <span class="tit">💡 Qué vas a hacer, en una frase</span>
+  <p>Dejar las 18 migraciones del PR #155 exactamente como están en <code>main</code> y llevar todos tus cambios a <strong>3 migraciones nuevas</strong>, con un <strong>solo commit</strong> en tu misma rama. El PR #192 se actualiza solo: no hay que cerrarlo ni abrir otro.</p>
+</div>
+
+<nav class="indice">
+  <h2>📋 Pasos</h2>
+  <ol>
+    <li><a href="#p1">Preparar y comprobar</a></li>
+    <li><a href="#p2">Mirar tu base de datos</a></li>
+    <li><a href="#p3">Traer lo último de main</a></li>
+    <li><a href="#p4">Devolver las migraciones de #155</a></li>
+    <li><a href="#p5">Copiar los ficheros nuevos</a></li>
+    <li><a href="#p6">Pasar los tests</a></li>
+    <li><a href="#p7">Migrar tu base de datos</a></li>
+    <li><a href="#p8">Revisar el formato</a></li>
+    <li><a href="#p9">Commit y push</a></li>
+    <li><a href="#p10">En GitHub</a></li>
+    <li><a href="#p11">Si algo falla</a></li>
+  </ol>
+</nav>
+
+<div class="aviso ojo">
+  <span class="tit">⚠️ Tres reglas para todo el proceso</span>
+  <ul>
+    <li><strong>Nunca</strong> <code>git push --force</code> ni <code>git add .</code></li>
+    <li><strong>Nunca</strong> edites ni formatees (Pint) las migraciones <code>2026_12_02_*</code>: tienen que quedar idénticas a <code>main</code>.</li>
+    <li>Si algo no sale como dice la guía, <strong>para y pregunta</strong> antes de seguir. Nada de esto es urgente.</li>
+  </ul>
+</div>
+
+<!-- 1 -->
+<section class="paso" id="p1">
+  <h2><span class="numero">1</span> Preparar y comprobar</h2>
+  <p>Descomprime la carpeta <code>entrega_pr192</code> donde quieras. Arranca Laragon (MySQL) y abre PowerShell. Cambia las dos rutas por las tuyas:</p>
+<pre><code><span class="titulo">PowerShell</span>$ERP = "C:\ruta\a\tu\ERP_consultoria"        <span class="com"># la carpeta del repositorio</span>
+$ENTREGA = "C:\ruta\a\entrega_pr192"        <span class="com"># la carpeta que te he pasado</span>
+cd $ERP
+git status</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><code>nothing to commit, working tree clean</code></div>
+  <div class="aviso mal"><span class="tit">⛔ Si ves ficheros cambiados</span>Son tuyos y no están guardados. No sigas: guárdalos antes (commit en otra rama, o <code>git stash</code>) o pregunta.</div>
+  <p>Mira en qué rama estás y cámbiate a la del PR:</p>
+<pre><code>git switch feature/issue-131-formacion-modelo-corregido
+git pull</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><code>Already up to date.</code> (o la descarga de tus propios commits si trabajas en otro ordenador). El último commit es <code>3534617 feat(formacion): tests correctos (#131)</code>: compruébalo con <code>git log --oneline -1</code>.</div>
+</section>
+
+<!-- 2 -->
+<section class="paso" id="p2">
+  <h2><span class="numero">2</span> Mirar tu base de datos (antes de tocar nada)</h2>
+  <p>Tu base de datos local puede estar en tres situaciones, según lo que ejecutaste mientras probabas. Hay que saber cuál es <strong>ahora</strong>, porque la B se arregla con la versión actual de los ficheros.</p>
+<pre><code>php artisan migrate:status | Select-String "2026_12_0"
+php artisan tinker --execute="echo Schema::hasColumn('oferta','usuarios_id') ? 'COMO MAIN' : 'DISTINTA';"</code></pre>
+  <p>El número entre corchetes de <code>migrate:status</code> es el <strong>lote</strong> (<em>batch</em>): las migraciones que se ejecutaron juntas en el mismo <code>migrate</code>.</p>
+  <div class="tabla">
+  <table>
+    <tr><th>Situación</th><th>Cómo la reconoces</th><th>Qué haces</th></tr>
+    <tr>
+      <td>🅰️ <strong>Como main</strong></td>
+      <td>Salen <code>2026_12_02_000001</code> a <code>000018</code> con <code>Ran</code>, no sale la <code>000019</code> (o sale <code>Pending</code>) y tinker dice <code>COMO MAIN</code>.</td>
+      <td>Nada. Sigue al paso 3.</td>
+    </tr>
+    <tr>
+      <td>🅱️ <strong>Con la 000019</strong></td>
+      <td>Como la A, pero <code>2026_12_02_000019_create_curso_servicio_table</code> sale con <code>Ran</code> y su lote es <strong>el número más alto</strong> de la lista.</td>
+      <td>Deshazla <strong>ahora</strong>, antes del paso 3:<br><code>php artisan migrate:rollback --step=1</code><br>Debe salir <code>2026_12_02_000019_create_curso_servicio_table ... DONE</code> y nada más.</td>
+    </tr>
+    <tr>
+      <td>🅲 <strong>Distinta</strong></td>
+      <td>Tinker dice <code>DISTINTA</code>, salen migraciones <code>2026_12_04_*</code>, o la <code>000019</code> no es la del lote más alto.</td>
+      <td>Tu base de datos se creó con las migraciones editadas y ya no coincide con la de nadie. No la arregles a mano: crea una nueva (paso 11, «Base de datos nueva»). La antigua se queda como está, por si tiene algo que quieras conservar.</td>
+    </tr>
+  </table>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="paso" id="p3">
+  <h2><span class="numero">3</span> Traer lo último de main a tu rama</h2>
+  <p>Tu rama salió de <code>main</code> el 3 de diciembre y desde entonces <code>main</code> ha avanzado (entre otras cosas, el IVA por línea, del que ahora dependes).</p>
+<pre><code>git fetch origin
+git merge --no-edit origin/main</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>Una lista de ficheros de otros y al final <code>Merge made by the 'ort' strategy.</code> Sin la palabra <code>CONFLICT</code>.</div>
+  <div class="aviso mal"><span class="tit">⛔ Si sale CONFLICT</span>Ejecuta <code>git merge --abort</code> (lo deja todo como estaba) y pregunta.</div>
+</section>
+
+<!-- 4 -->
+<section class="paso" id="p4">
+  <h2><span class="numero">4</span> Devolver las 18 migraciones de #155 a como están en main</h2>
+  <p>Esto deshace tus cambios en esas migraciones (no te preocupes: el mismo contenido vuelve en las migraciones nuevas del paso 5).</p>
+<pre><code>git checkout origin/main -- "database/migrations/2026_12_02_*"
+git rm database/migrations/2026_12_02_000019_create_curso_servicio_table.php
+git diff --stat origin/main -- database/migrations</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><code>rm 'database/migrations/2026_12_02_000019_create_curso_servicio_table.php'</code> y, en el último comando, <strong>nada</strong>: ninguna migración es distinta de <code>main</code>.</div>
+  <div class="aviso info"><span class="tit">💡 Qué hace cada comando</span>
+    <p><code>git checkout origin/main -- &lt;ficheros&gt;</code> copia esos ficheros tal como están en <code>main</code>, sin cambiar de rama. Las comillas hacen que el <code>*</code> lo interprete Git y no PowerShell. La <code>000019</code> no existe en <code>main</code>, así que se borra aparte con <code>git rm</code>: vuelve en el paso 5 con fecha nueva.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="paso" id="p5">
+  <h2><span class="numero">5</span> Copiar los ficheros nuevos</h2>
+  <p>La carpeta <code>codigo</code> tiene la misma estructura que el repositorio (<code>app</code>, <code>database</code>, <code>tests</code>). Se copia encima:</p>
+<pre><code>Copy-Item -Path "$ENTREGA\codigo\*" -Destination $ERP -Recurse -Force
+git add app/Models database/migrations tests/Feature/FormacionEsquemaIssue131Test.php tests/Feature/FormacionIvaContratoTest.php
+git status --short</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver exactamente esto (41 líneas)</span>
+    <ul>
+      <li><strong>18</strong> <code>M  app/Models/…</code>: los modelos de formación;</li>
+      <li><strong>18</strong> <code>M  database/migrations/2026_12_02_…</code>: vuelven a ser las de <code>main</code>;</li>
+      <li><strong>2</strong> <code>A  database/migrations/2026_12_05_10000[12]_…</code>: las nuevas de catálogos y ajustes;</li>
+      <li><strong>1</strong> <code>R  …2026_12_02_000019_… -&gt; …2026_12_05_100003_create_curso_servicio_table.php</code>: Git lo ve como un renombrado;</li>
+      <li><strong>1</strong> <code>M  tests/Feature/FormacionEsquemaIssue131Test.php</code> y <strong>1</strong> <code>A  tests/Feature/FormacionIvaContratoTest.php</code>.</li>
+    </ul>
+  </div>
+  <div class="aviso mal"><span class="tit">⛔ Si sale algo más</span>Por ejemplo un modelo que no es de formación, o un fichero con <code>??</code> o en rojo: no sigas y pregunta.</div>
+</section>
+
+<!-- 6 -->
+<section class="paso" id="p6">
+  <h2><span class="numero">6</span> Pasar los tests</h2>
+  <p>Los tests usan una base de datos SQLite en memoria: <strong>no tocan tu MySQL</strong>. Primero los de formación (segundos) y después todos (unos 3 minutos):</p>
+<pre><code>php artisan test --filter=Formacion
+php artisan test</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>En el primero, <code>PASS Tests\Feature\FormacionEsquemaIssue131Test</code> (8 tests) y <code>PASS Tests\Feature\FormacionIvaContratoTest</code> (4 tests). En el segundo, una última línea con <strong>0 failed</strong> (el 5 de diciembre: <code>802 passed, 1 skipped</code>; si <code>main</code> tiene tests nuevos, saldrán más).</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="paso" id="p7">
+  <h2><span class="numero">7</span> Migrar tu base de datos</h2>
+<pre><code>php artisan migrate
+php artisan tinker --execute="echo DB::table('tipo_iva')->pluck('codigo')->implode(', ');"</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>Solo las tres nuevas, cada una con <code>DONE</code>:</p>
+<pre><code>2026_12_05_100001_cargar_catalogos_formacion ......... DONE
+2026_12_05_100002_ajustar_modelo_formacion ........... DONE
+2026_12_05_100003_create_curso_servicio_table ........ DONE</code></pre>
+    <p>Y en tinker: <code>general, reducido, superreducido, exento, tipo_cero, no_sujeto</code>.</p>
+  </div>
+  <p>Es justo lo que pasará en la base de datos de Javier, de Alberto y de Rodrigo cuando se fusione: por eso esta prueba es la más importante.</p>
+</section>
+
+<!-- 8 -->
+<section class="paso" id="p8">
+  <h2><span class="numero">8</span> Revisar el formato (Pint)</h2>
+  <p>Solo los ficheros del PR, nunca las migraciones de <code>main</code>:</p>
+<pre><code>$archivos = git diff --cached --name-only --diff-filter=AMR origin/main -- '*.php'
+$archivos.Count
+vendor\bin\pint --test $archivos</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><code>23</code> y después <code>"result":"passed"</code>.</div>
+  <div class="aviso ojo"><span class="tit">⚠️ No ejecutes <code>vendor\bin\pint</code> sin la lista</span>Formatearía también ficheros de otros, incluidas las migraciones <code>2026_12_02_*</code>, y volverían a aparecer como cambiadas en el PR.</div>
+</section>
+
+<!-- 9 -->
+<section class="paso" id="p9">
+  <h2><span class="numero">9</span> Commit y push</h2>
+<pre><code>git commit -m "fix(formacion): no editar migraciones fusionadas; cambios en migraciones nuevas (#131)"
+git push</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>En el push, algo como <code>3534617..xxxxxxx  feature/issue-131-formacion-modelo-corregido -&gt; feature/issue-131-formacion-modelo-corregido</code>. Sin <code>rejected</code>.</div>
+  <div class="aviso mal"><span class="tit">⛔ Si sale rejected</span>Alguien ha subido algo a tu rama. <strong>No uses --force.</strong> Pregunta.</div>
+</section>
+
+<!-- 10 -->
+<section class="paso" id="p10">
+  <h2><span class="numero">10</span> En GitHub</h2>
+  <p>Abre el PR #192. No hay que crear otro: el push lo ha actualizado.</p>
+  <ul class="check">
+    <li><strong>Files changed</strong>: 25 ficheros. Ninguno se llama <code>2026_12_02_*</code>. Si sale alguno, algo ha ido mal en el paso 4.</li>
+    <li><strong>Checks</strong>: espera a que los 5 estén en verde ✅ (unos 3 minutos). El de <code>mariadb</code> es importante: prueba las migraciones en otra base de datos.</li>
+    <li><strong>Descripción</strong>: edítala (el lápiz junto al título del primer comentario) y pon el texto de abajo.</li>
+    <li><strong>Revisión</strong>: espera a que alguien la apruebe. No la fusiones sin revisión.</li>
+    <li><strong>Al fusionar</strong>: en la flecha del botón verde elige <strong>«Squash and merge»</strong>, no «Create a merge commit». Así entra en <code>main</code> un único commit limpio, sin los intermedios que editaban migraciones.</li>
+  </ul>
+  <p>Texto para la descripción del PR:</p>
+<pre><code>Closes #131
+
+## Qué cambia
+- Las 18 migraciones de #155 quedan **idénticas a `main`**: ya se habían ejecutado
+  en otras bases de datos y una migración ejecutada no se vuelve a ejecutar.
+- Tres migraciones nuevas:
+  - `2026_12_05_100001_cargar_catalogos_formacion`: catálogos (estados, familias,
+    niveles, unidades, tipos de IVA). Sustituye a `FormacionInicialSeeder`, que se borra.
+  - `2026_12_05_100002_ajustar_modelo_formacion`: FK en singular (`usuario_id`,
+    `propuesta_id`, `encargo_id`, `empresa_id`, `persona_id`), fuera
+    `persona_id_created/updated`, `linea_oferta.por_consumo` e `iva_motivo`,
+    `contrato_docencia.persona_id` admite nulos.
+  - `2026_12_05_100003_create_curso_servicio_table`: plantilla de servicios por curso.
+- `tipo_iva` usa los códigos del ERP (`TratamientoIva`): fuera el 5 % «especial»,
+  se añaden `tipo_cero` y `no_sujeto`. Comercial lee esta tabla
+  (`FiscalidadPropuesta::opciones()`).
+- Modelos alineados con las columnas; itinerarios con `belongsToMany`.
+
+## Cómo probarlo
+- `php artisan test` (0 failed) y `php artisan test --filter=Formacion`.
+- En una base de datos con `main` ya migrado: `php artisan migrate` ejecuta
+  solo las 3 nuevas.
+
+## Migraciones
+Sí: 3 nuevas. Incluyen datos (catálogos). Tienen `down()` completo.</code></pre>
+</section>
+
+<!-- 11 -->
+<section class="paso" id="p11">
+  <h2><span class="numero">11</span> Si algo falla</h2>
+  <div class="tabla">
+  <table>
+    <tr><th>Mensaje o síntoma</th><th>Qué significa</th><th>Qué hacer</th></tr>
+    <tr><td><code>CONFLICT</code> en el paso 3</td><td>Alguien cambió lo mismo que tú en <code>main</code>.</td><td><code>git merge --abort</code> y preguntar.</td></tr>
+    <tr><td>En el paso 4, <code>git diff --stat</code> no sale vacío</td><td>Alguna migración <code>2026_12_02_*</code> no ha vuelto a la versión de <code>main</code>.</td><td>Repite el <code>git checkout origin/main -- "database/migrations/2026_12_02_*"</code> con las comillas.</td></tr>
+    <tr><td><code>Table 'curso_servicio' already exists</code> en el paso 7</td><td>Tu base de datos estaba en la situación 🅱️ y no se deshizo la <code>000019</code>.</td><td>Base de datos nueva (abajo).</td></tr>
+    <tr><td><code>Unknown column 'usuarios_id'</code> o <code>Column not found</code> en el paso 7</td><td>Tu base de datos estaba en la situación 🅲.</td><td>Base de datos nueva (abajo).</td></tr>
+    <tr><td><code>Cannot delete or update a parent row</code> en el paso 7</td><td>Tienes datos de prueba que usan un catálogo antiguo (por ejemplo, una línea con el IVA del 5 %). La migración no ha cambiado nada.</td><td>Borra esos datos de prueba o usa una base de datos nueva.</td></tr>
+    <tr><td>Un test en rojo en el paso 6</td><td>Algo no se copió bien, o <code>main</code> ha cambiado algo que te afecta.</td><td>No hagas commit. Copia el mensaje del error y pregunta.</td></tr>
+    <tr><td><code>rejected</code> en el push</td><td>La rama remota tiene commits que tú no tienes.</td><td>Nunca <code>--force</code>. Preguntar.</td></tr>
+  </table>
+  </div>
+
+  <h3>🆕 Base de datos nueva (situación 🅲 o si el paso 7 falla)</h3>
+  <ol>
+    <li>En HeidiSQL, crea una base de datos vacía, por ejemplo <code>erp_consultoria_jorge2</code> (cotejamiento <code>utf8mb4_unicode_ci</code>).</li>
+    <li>En tu <code>.env</code>, cambia la línea <code>DB_DATABASE=…</code> por <code>DB_DATABASE=erp_consultoria_jorge2</code>. Apunta el nombre antiguo por si quieres volver.</li>
+    <li>Migra desde cero. La variable la pide una migración antigua del ERP que borraba tablas de formación; en una base de datos vacía no borra nada:
+<pre><code>$env:ERP_RETIRAR_FORMACION = "CONFIRMO_BORRADO"
+php artisan migrate
+Remove-Item Env:ERP_RETIRAR_FORMACION</code></pre>
+    </li>
+    <li>Debe acabar sin errores, con las <code>2026_12_02_*</code> y las tres <code>2026_12_05_*</code> en <code>DONE</code>. Sigue con el paso 8.</li>
+  </ol>
+</section>
+
+<p class="pie">📎 Contenido de la carpeta: <code>paso_a_paso.html</code> (esta guía), <code>explicacion.html</code> (el porqué), <code>estilo.css</code> y <code>codigo/</code> (23 ficheros). Probado el 5 de diciembre de 2026 sobre <code>main</code> <code>f13dca1</code> y la rama del PR en <code>3534617</code>.</p>
+
+</main>
+</body>
+</html>

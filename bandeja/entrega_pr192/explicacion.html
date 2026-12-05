@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #192: explicación</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+
+<header class="cabecera">
+  <span class="etiqueta">📖 Formación · PR #192 · issue #131</span>
+  <h1>Qué cambia en el PR #192 y por qué</h1>
+  <p class="subtitulo">La explicación del código de la carpeta <code>codigo/</code>. Los comandos para aplicarlo están en <a href="paso_a_paso.html">paso_a_paso.html</a>.</p>
+</header>
+
+<nav class="indice">
+  <h2>📋 Contenido</h2>
+  <ol>
+    <li><a href="#resumen">Resumen</a></li>
+    <li><a href="#problema">El problema: migraciones ya ejecutadas</a></li>
+    <li><a href="#catalogos">Migración 1: catálogos</a></li>
+    <li><a href="#ajustes">Migración 2: ajustes del modelo</a></li>
+    <li><a href="#plantilla">Migración 3: curso_servicio</a></li>
+    <li><a href="#iva">El IVA y el contrato con el ERP</a></li>
+    <li><a href="#modelos">Los modelos</a></li>
+    <li><a href="#noigual">Lo que no se ha hecho como en #192</a></li>
+    <li><a href="#tests">Los tests</a></li>
+    <li><a href="#pruebas">Cómo se ha probado</a></li>
+    <li><a href="#pendiente">Lo que queda para otros PR</a></li>
+    <li><a href="#glosario">Glosario</a></li>
+  </ol>
+</nav>
+
+<!-- ===================================================== -->
+<h2 id="resumen">1. 🎯 Resumen</h2>
+<p>Lo que querías hacer en el #192 estaba bien pensado: catálogos en una migración, claves en singular, <code>por_consumo</code>, la plantilla de servicios… El problema es <strong>dónde</strong> se hacía: dentro de migraciones que ya estaban en <code>main</code>. El arreglo conserva tu trabajo y lo mueve a migraciones nuevas.</p>
+<div class="tabla">
+<table>
+  <tr><th>Qué</th><th>Antes (#192)</th><th>Ahora</th></tr>
+  <tr><td>18 migraciones de #155</td><td>Editadas</td><td>✅ Idénticas a <code>main</code></td></tr>
+  <tr><td>Catálogos</td><td><code>insert</code> dentro de las migraciones de #155</td><td>✅ Migración nueva <code>2026_12_05_100001</code></td></tr>
+  <tr><td>Claves en singular, fuera <code>persona_id_*</code>, <code>por_consumo</code></td><td>Dentro de las migraciones de #155</td><td>✅ Migración nueva <code>2026_12_05_100002</code></td></tr>
+  <tr><td><code>curso_servicio</code></td><td>Migración con fecha antigua y clave foránea duplicada</td><td>✅ Migración nueva <code>2026_12_05_100003</code></td></tr>
+  <tr><td>Tipos de IVA</td><td>Con el 5 % «especial»; sin <code>tipo_cero</code> ni <code>no_sujeto</code></td><td>✅ Los mismos que el ERP, más <code>iva_motivo</code></td></tr>
+  <tr><td>Modelos</td><td><code>Oferta</code>, <code>Alumno</code> y <code>ContratoDocencia</code> con columnas en plural</td><td>✅ Alineados con las columnas</td></tr>
+  <tr><td>Tests</td><td>5</td><td>✅ 8 de esquema + 4 de contrato del IVA</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="problema">2. 🧱 El problema: una migración ejecutada no se vuelve a ejecutar</h2>
+<p>Laravel guarda en la tabla <code>migrations</code> el nombre de cada migración que ya ha ejecutado. Cuando haces <code>php artisan migrate</code>, solo ejecuta los ficheros cuyo nombre <strong>no</strong> está en esa tabla. No mira el contenido.</p>
+<p>El PR #155 se fusionó el 3 de diciembre. Desde entonces, en cada base de datos donde alguien hizo <code>migrate</code> (la de Javier, la de Alberto, la de Rodrigo, la de un servidor…), las 18 migraciones <code>2026_12_02_*</code> constan como ejecutadas. Si se edita una de ellas, en esas bases de datos <strong>el cambio no llega nunca</strong>.</p>
+
+<div class="dos">
+  <div>
+    <h4>🆕 Base de datos vacía (CI, tests)</h4>
+    <p>Ejecuta todas las migraciones, ya editadas → todo funciona. <strong>Por eso el CI salía en verde.</strong></p>
+  </div>
+  <div>
+    <h4>🏢 Base de datos de un compañero</h4>
+    <p>Las 18 ya constan → solo ejecuta la <code>000019</code> → las tablas se quedan como estaban.</p>
+  </div>
+</div>
+
+<p>Lo hemos comprobado en MySQL con la rama original del #192 sobre una base de datos con <code>main</code> ya migrado:</p>
+<pre><code><span class="titulo">Resultado real (5-dic)</span>php artisan migrate
+  2026_12_02_000019_create_curso_servicio_table ........ DONE      <span class="com">← solo esta</span>
+
+estado_oferta: 0 filas                                    <span class="com">← sin catálogos</span>
+oferta: …, usuarios_id, propuestas_id, encargos_id, …, persona_id_created, …   <span class="com">← sin cambios</span>
+linea_oferta.por_consumo existe: false
+
+LineaOferta::where('por_consumo', true)->count()
+  QueryException: Unknown column 'por_consumo'            <span class="com">← tu propio modelo falla</span></code></pre>
+
+<div class="aviso info">
+  <span class="tit">📌 La regla</span>
+  <p>Una migración que ya está en <code>main</code> no se toca. Cualquier cambio, por pequeño que sea (una columna, un comentario, unos datos), es <strong>otra migración nueva</strong> con fecha posterior. Es como un extracto del banco: un movimiento equivocado no se borra, se corrige con otro movimiento. (En Java, Flyway hace lo mismo y además da error si detecta que un script ya ejecutado ha cambiado.)</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="catalogos">3. 📚 Migración 1: <code>2026_12_05_100001_cargar_catalogos_formacion</code></h2>
+<p><strong>Por qué en una migración y no en un seeder:</strong> <code>instalar.ps1</code>, <code>actualizar.ps1</code>, Docker y el CI solo ejecutan <code>migrate</code>. Con un seeder, una instalación real se quedaría sin estados ni IVA y la primera oferta fallaría por la clave foránea de <code>estado_oferta_id</code>. Por eso se borra <code>FormacionInicialSeeder</code> (ya lo hacías tú en el #192): un solo sitio para los datos.</p>
+
+<p><strong>Por qué no basta con un <code>insert</code>:</strong> el seeder antiguo de <code>main</code> pudo ejecutarse en alguna base de datos, y tenía otros ids:</p>
+<div class="tabla">
+<table>
+  <tr><th>Tabla</th><th>Seeder antiguo (main)</th><th>Ahora (tu decisión del #192)</th></tr>
+  <tr><td><code>estado_matricula</code></td><td>0 EN CURSO, 1 ACEPTADA, 2 CANCELADA</td><td>1 EN CURSO, 2 ACEPTADA, 3 CANCELADA</td></tr>
+  <tr><td><code>nivel_curso</code></td><td>0 «-», 1-3</td><td>1-3, 99 «-»</td></tr>
+  <tr><td><code>tipo_iva</code></td><td>… 5 especial (5 %)</td><td>… 6 tipo_cero, 7 no_sujeto</td></tr>
+</table>
+</div>
+<p>Un <code>insert</code> fallaría por clave duplicada, y un <code>upsert</code> por id chocaría con el <code>UNIQUE</code> de <code>codigo</code> («EN CURSO» ya existe con el id 0). Por eso la migración hace, tabla a tabla (<code>dejarIgual()</code>):</p>
+<ol>
+  <li>borra las filas que sobran o son distintas (el id 0, el 5 %);</li>
+  <li>inserta las que faltan;</li>
+  <li>no toca las que ya están bien, así que no molesta a los datos que las usan.</li>
+</ol>
+<p>Todo va dentro de <code>DB::transaction</code>: si una fila que hay que borrar ya la usa otra tabla, la clave foránea lo impide y <strong>no cambia nada</strong>. Mejor un error claro que datos a medias.</p>
+<pre><code><span class="titulo">Lo esencial de dejarIgual()</span>foreach (DB::table($tabla)->get() as $actual) {
+    $deseada = $deseadas[(int) $actual['id']] ?? null;
+    if ($deseada === null || ! $this->iguales($actual, $deseada)) {
+        DB::table($tabla)->where('id', $actual['id'])->delete();   <span class="com">// sobra o es distinta</span>
+    }
+}
+<span class="com">// lo que queda ya es correcto: se insertan solo las que faltan</span></code></pre>
+<ul>
+  <li><strong>Ids que empiezan en 1:</strong> los has elegido tú y tienes constantes (<code>EstadoMatricula::EN_CURSO = 1</code>). Es buena idea: en PHP el 0 es «falso» (<code>if ($id)</code>, <code>empty($id)</code>) y da sustos.</li>
+  <li><strong>El id 5 de <code>tipo_iva</code> no se reutiliza:</strong> significaba «especial 5 %». Si se usara para otra cosa, un dato antiguo cambiaría de significado sin avisar. Por eso <code>tipo_cero</code> y <code>no_sujeto</code> son el 6 y el 7.</li>
+  <li><strong><code>iguales()</code> compara como texto:</strong> MySQL devuelve los números como <code>"21"</code> y SQLite como <code>21</code>.</li>
+  <li><strong><code>down()</code></strong> vacía los catálogos. Si ya hay ofertas o matrículas que los usan, la clave foránea lo impide, y es lo que queremos.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="ajustes">4. 🔧 Migración 2: <code>2026_12_05_100002_ajustar_modelo_formacion</code></h2>
+<p>Son tus cambios del #192, escritos como cambios sobre las tablas que ya existen:</p>
+<div class="tabla">
+<table>
+  <tr><th>Tabla</th><th>Cambio</th><th>Por qué</th></tr>
+  <tr><td><code>oferta</code></td><td><code>usuarios_id</code> → <code>usuario_id</code>, <code>propuestas_id</code> → <code>propuesta_id</code>, <code>encargos_id</code> → <code>encargo_id</code></td><td>El ERP usa el singular. Además Eloquent lo deduce solo (sección 7).</td></tr>
+  <tr><td><code>alumno</code></td><td><code>empresas_id</code> → <code>empresa_id</code></td><td>Igual.</td></tr>
+  <tr><td><code>contrato_docencia</code></td><td><code>personas_id</code> → <code>persona_id</code>, que admite nulos</td><td>Igual; y el docente puede no ser una persona dada de alta.</td></tr>
+  <tr><td><code>linea_oferta</code></td><td>+ <code>por_consumo</code> (boolean, falso por defecto)<br>+ <code>iva_motivo</code> (texto, admite nulos)</td><td>Líneas que se facturan por cantidad real. Motivo obligatorio del IVA exento, tipo cero o no sujeto (sección 6).</td></tr>
+  <tr><td>11 tablas</td><td>Fuera <code>persona_id_created</code> y <code>persona_id_updated</code></td><td>El ERP no usa esas columnas: cuando necesita saber quién hizo algo, usa <code>usuario_id</code> o <code>creado_por</code>, con clave foránea. Estas eran <code>INT</code> sin clave foránea, y nadie las rellenaba.</td></tr>
+  <tr><td><code>itinerario_curso</code></td><td>Fuera <code>created_at</code> y <code>updated_at</code></td><td>Es una tabla puente: no las necesita (lo hacías tú).</td></tr>
+</table>
+</div>
+
+<h3>Detalles técnicos que conviene conocer</h3>
+<ul>
+  <li><strong>Renombrar no rompe las claves foráneas.</strong> MySQL 8, MariaDB y SQLite actualizan solas la clave al renombrar la columna (probado en MySQL 8.4). Para MariaDB 10.4, la del CI, Laravel usa la sintaxis antigua (<code>CHANGE</code>) automáticamente.</li>
+  <li><strong>Un <code>Schema::table</code> por operación.</strong> En SQLite (los tests), algunos cambios rehacen la tabla entera. Separarlos evita mezclar un renombrado y un cambio de columna en el mismo paso.</li>
+  <li><strong><code>-&gt;change()</code> pide la definición completa.</strong> Para que <code>persona_id</code> admita nulos se repite el tipo y el comentario: lo que no se escribe se pierde.
+<pre><code>$table->unsignedBigInteger('persona_id')->nullable()->comment('id de la persona contratada para la docencia')->change();</code></pre></li>
+  <li><strong><code>down()</code> deshace todo en orden inverso.</strong> Volver <code>persona_id</code> a NOT NULL falla si ya hay contratos sin persona. Es a propósito: un <code>rollback</code> nunca debe perder datos.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="plantilla">5. 🧩 Migración 3: <code>2026_12_05_100003_create_curso_servicio_table</code></h2>
+<p>Es tu tabla con tus comentarios. Hay dos cambios:</p>
+<ul>
+  <li><strong>Fecha nueva</strong> (<code>2026_12_05</code>), para que vaya después de todo lo que hay en <code>main</code>.</li>
+  <li><strong>Sin la clave foránea duplicada.</strong> Tu versión tenía las dos formas a la vez:
+<pre><code>$table->foreignId('curso_catalogo_id')->constrained('curso_catalogo');   <span class="com">// crea columna + índice + FK</span>
+…
+$table->foreign('curso_catalogo_id', 'fk_curso_servicio_curso_catalogo1')…   <span class="com">// crea OTRA FK sobre la misma columna</span></code></pre>
+  En MySQL quedaban dos claves foráneas por columna. Ahora se usa solo tu estilo de #155 (<code>unsignedBigInteger</code> + <code>foreign</code> con nombre), una vez.</li>
+</ul>
+<p>El <code>UNIQUE(curso_catalogo_id, servicio_id)</code> empieza por <code>curso_catalogo_id</code>, así que MySQL lo usa también como índice de esa clave foránea: no hace falta otro índice para ella.</p>
+
+<!-- ===================================================== -->
+<h2 id="iva">6. 🧾 El IVA y el contrato con el ERP</h2>
+<p>Desde el 4 de diciembre el ERP tiene un catálogo fiscal oficial, el enum <code>App\Enums\TratamientoIva</code>:</p>
+<div class="tabla">
+<table>
+  <tr><th>Código</th><th>%</th><th>¿Pide motivo?</th></tr>
+  <tr><td><code>general</code></td><td>21</td><td>No</td></tr>
+  <tr><td><code>reducido</code></td><td>10</td><td>No</td></tr>
+  <tr><td><code>superreducido</code></td><td>4</td><td>No</td></tr>
+  <tr><td><code>exento</code></td><td>0</td><td>Sí</td></tr>
+  <tr><td><code>tipo_cero</code></td><td>0</td><td>Sí</td></tr>
+  <tr><td><code>no_sujeto</code></td><td>0</td><td>Sí</td></tr>
+</table>
+</div>
+<p>«0 %» no basta: exento, tipo cero y no sujeto son operaciones distintas para Hacienda, y la factura tiene que decir cuál es y por qué (RD 1619/2012, art. 6). Por eso <code>linea_oferta</code> lleva ahora <code>iva_motivo</code>, por ejemplo «Exenta, art. 20.Uno.9.º Ley 37/1992».</p>
+
+<div class="aviso ojo">
+  <span class="tit">⚠️ Importante: comercial ya lee tu tabla <code>tipo_iva</code></span>
+  <p>Javier usa tu catálogo en <code>App\Services\Comercial\FiscalidadPropuesta::opciones()</code>:</p>
+<pre><code>$modelo = new TipoIva();
+$catalogo = … ->pluck('porcentaje_iva', 'codigo');
+foreach (self::TIPOS as $codigo => $porcentaje) {
+    if ($catalogo->has($codigo) && (int) $catalogo[$codigo] !== $porcentaje) {
+        continue;   <span class="com">// ese tratamiento deja de ofrecerse en las propuestas</span>
+    }
+    …</code></pre>
+  <p>Así que <strong>el modelo <code>TipoIva</code>, la tabla <code>tipo_iva</code> y sus columnas <code>codigo</code> y <code>porcentaje_iva</code> son un contrato con Javier</strong>: no se renombran sin hablarlo con él. Si un porcentaje no coincidiera, el formulario de propuestas dejaría de ofrecer ese tratamiento. Lo dice el comentario nuevo de <code>TipoIva.php</code>.</p>
+</div>
+
+<p><strong>Qué cambia en tu catálogo:</strong></p>
+<ul>
+  <li><strong>Fuera «especial» (5 %).</strong> El ERP no lo admite (<code>PropuestaRequest</code> solo acepta los 6 códigos): una línea con ese IVA no se podría enviar nunca como propuesta. Ya se había decidido quitarlo en la fase 2.</li>
+  <li><strong>Se añaden <code>tipo_cero</code> y <code>no_sujeto</code>.</strong></li>
+  <li><strong><code>TipoIva::tratamiento()</code></strong> devuelve el <code>TratamientoIva</code> que le corresponde. Cuando hagas el envío de la oferta al ERP, cada línea mandará <code>iva_codigo = $linea-&gt;tipo_iva-&gt;codigo</code> e <code>iva_motivo = $linea-&gt;iva_motivo</code>, sin traducir nada.</li>
+</ul>
+<p><strong>Dos listas, un test que las vigila.</strong> Los códigos están en dos sitios (tu tabla y el enum del ERP). <code>FormacionIvaContratoTest</code> comprueba que coinciden. Si alguien cambia uno sin el otro, el CI se pone en rojo antes de que una oferta mande al ERP un IVA que no acepta.</p>
+
+<!-- ===================================================== -->
+<h2 id="modelos">7. 🧬 Los modelos</h2>
+<p>Se parte de tus modelos del #192. Cambios:</p>
+<div class="tabla">
+<table>
+  <tr><th>Modelo</th><th>Cambio</th></tr>
+  <tr><td><code>Oferta</code></td><td>Columnas en singular en <code>$casts</code>, <code>$fillable</code> y relaciones. Nueva relación <code>proveedor()</code>.</td></tr>
+  <tr><td><code>Alumno</code></td><td><code>empresa_id</code>.</td></tr>
+  <tr><td><code>ContratoDocencia</code></td><td><code>persona_id</code>.</td></tr>
+  <tr><td><code>CursoCatalogo</code></td><td><code>itinerario_catalogo()</code> (un <code>belongsTo</code> sobre una columna que no existe) → <code>itinerario_catalogos()</code> con <code>belongsToMany</code> a través de <code>itinerario_curso</code>.</td></tr>
+  <tr><td><code>ItinerarioCatalogo</code></td><td>Igual: <code>curso_catalogos()</code> con <code>belongsToMany</code>.</td></tr>
+  <tr><td><code>LineaOferta</code></td><td><code>iva_motivo</code> en <code>$fillable</code>.</td></tr>
+  <tr><td><code>TipoIva</code></td><td>Comentario del contrato con comercial y método <code>tratamiento()</code>.</td></tr>
+  <tr><td>Los otros 11</td><td>Solo formato (Pint): comas finales, una línea en blanco entre propiedades y espacios en vez de tabuladores en <code>Servicio</code>. Ningún cambio de comportamiento.</td></tr>
+</table>
+</div>
+
+<h3>💡 Por qué el singular ahorra código</h3>
+<p>Eloquent deduce la columna a partir del nombre del método: <code>encargo()</code> → <code>encargo_id</code>. Con la columna en singular no hace falta escribirla:</p>
+<div class="dos">
+  <div><h4>Antes</h4><pre><code>return $this->belongsTo(Encargo::class, 'encargos_id');</code></pre></div>
+  <div><h4>Ahora</h4><pre><code>return $this->belongsTo(Encargo::class);</code></pre></div>
+</div>
+<p>Y una relación muchos a muchos (un itinerario tiene varios cursos, un curso está en varios itinerarios) no es un <code>belongsTo</code>: es un <code>belongsToMany</code> que pasa por la tabla puente. Por eso se borra el modelo <code>ItinerarioCurso</code> (ya lo hacías tú): Eloquent no admite claves primarias compuestas, y no hace falta un modelo para la tabla puente.</p>
+<pre><code>public function curso_catalogos()
+{
+    return $this->belongsToMany(CursoCatalogo::class, 'itinerario_curso', 'itinerario_catalogo_id', 'curso_catalogo_id');
+}
+<span class="com">// uso: $itinerario->curso_catalogos()->attach([$prl->id, $avanzado->id]);</span></code></pre>
+
+<!-- ===================================================== -->
+<h2 id="noigual">8. ↩️ Lo que no se ha hecho como en el #192 (y por qué)</h2>
+<div class="tabla">
+<table>
+  <tr><th>En el #192</th><th>Ahora</th><th>Por qué</th></tr>
+  <tr>
+    <td><code>oferta.proveedor_id</code> apuntaba a <code>proveedores_datos.id</code></td>
+    <td>Sigue apuntando a <code>empresas.id</code>, como en #155</td>
+    <td>En todo el ERP, <code>proveedor_id</code> es el id de la empresa: <code>pedidos_compra</code>, <code>facturas_proveedor</code>, <code>proveedor_materiales</code>… <code>proveedores_datos</code> solo guarda datos extra de una empresa que es proveedora. Para exigir que esté dada de alta como proveedora, en la pantalla de oferta se valida con la misma regla que usa logística: <code>exists:proveedores_datos,empresa_id</code>.</td>
+  </tr>
+  <tr>
+    <td>Comentarios de columna corregidos («Número o serie de la oferta»…)</td>
+    <td>Sin cambiar</td>
+    <td>Cambiar un comentario en una tabla existente exige <code>-&gt;change()</code>, que en SQLite rehace la tabla. Es cosmético: se puede hacer en otra migración cuando haya un cambio de verdad en esas tablas.</td>
+  </tr>
+  <tr>
+    <td><code>vigente</code> de <code>tinyInteger</code> a <code>boolean</code></td>
+    <td>Sin cambiar la columna; el modelo la lee como <code>boolean</code></td>
+    <td>En MySQL, <code>boolean</code> <strong>es</strong> <code>tinyint(1)</code>: la columna ya guarda 0/1. El <code>cast</code> del modelo basta.</td>
+  </tr>
+  <tr>
+    <td>Seeder borrado y catálogos dentro de las migraciones de #155</td>
+    <td>Seeder borrado; catálogos en la migración nueva</td>
+    <td>La misma idea, en el sitio que llega a todas las bases de datos.</td>
+  </tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="tests">9. 🧪 Los tests</h2>
+<h3><code>FormacionEsquemaIssue131Test</code> (8)</h3>
+<div class="tabla">
+<table>
+  <tr><th>Test</th><th>Qué protege</th></tr>
+  <tr><td><code>las_migraciones_cargan_los_catalogos</code></td><td>Una base de datos recién migrada, <strong>sin ningún seeder</strong>, tiene los catálogos exactos (2, 3, 5, 26, 4, 6 y 7 filas), las constantes apuntan a la fila correcta y no existe «especial».</td></tr>
+  <tr><td><code>el_esquema_tiene_los_ajustes_de_la_issue_131</code></td><td>Columnas en singular, <code>por_consumo</code> e <code>iva_motivo</code>, sin <code>persona_id_created</code>, <code>persona_id</code> admite nulos.</td></tr>
+  <tr><td><code>una_oferta_en_borrador_…_suma_el_ejemplo</code></td><td>El ejemplo de PRL suma 1.480,00, ahora con un IVA distinto en cada línea.</td></tr>
+  <tr><td><code>los_modelos_leen_las_columnas_nuevas</code></td><td><strong>Nuevo.</strong> Usa los modelos (no <code>DB::table</code>): cliente, proveedor, usuario, estado, líneas, <code>por_consumo</code>, IVA y motivo, empresa del alumno. Es el test que habría detectado el fallo de los modelos en plural.</td></tr>
+  <tr><td><code>un_alumno_no_se_matricula_dos_veces…</code></td><td>El <code>UNIQUE</code> de la matrícula.</td></tr>
+  <tr><td><code>una_linea_admite_cantidades_con_decimales</code></td><td>7,5 horas se guardan como 7,50.</td></tr>
+  <tr><td><code>un_itinerario_agrupa_varios_cursos</code></td><td><strong>Nuevo.</strong> El <code>belongsToMany</code> en los dos sentidos.</td></tr>
+  <tr><td><code>un_curso_tiene_su_plantilla_de_servicios</code></td><td>Tu test de <code>curso_servicio</code>, sin los <code>insertOrIgnore</code> (ya no hacen falta: los catálogos vienen de la migración).</td></tr>
+</table>
+</div>
+<h3><code>FormacionIvaContratoTest</code> (4, nuevo)</h3>
+<ul>
+  <li>Cada fila de <code>tipo_iva</code> es un <code>TratamientoIva</code> con el mismo porcentaje.</li>
+  <li>Formación ofrece todos los tratamientos del ERP (menos <code>legacy_0</code>, que es solo para presupuestos antiguos).</li>
+  <li>Con tu catálogo cargado, comercial sigue ofreciendo sus 6 tratamientos (prueba de integración con el código de Javier).</li>
+  <li>Exento, tipo cero y no sujeto piden motivo.</li>
+</ul>
+<div class="aviso ok">
+  <span class="tit">✅ ¿Los tests detectan fallos de verdad?</span>
+  <p>Se comprobó metiendo dos errores a propósito: al volver a poner el 5 % «especial» fallan 4 tests; al dejar <code>Oferta::usuario()</code> con <code>'usuarios_id'</code> falla <code>los_modelos_leen_las_columnas_nuevas</code>. Quitados los errores, todo vuelve a verde.</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="pruebas">10. 🔬 Cómo se ha probado (5 de diciembre)</h2>
+<div class="tabla">
+<table>
+  <tr><th>Prueba</th><th>Resultado</th></tr>
+  <tr><td>Suite completa (SQLite)</td><td>✅ 802 pasan, 1 omitido, 0 fallos</td></tr>
+  <tr><td>Tests de formación contra MySQL 8.4</td><td>✅ 12 de 12</td></tr>
+  <tr><td>MySQL, base de datos con <code>main</code> migrado (como la de tus compañeros)</td><td>✅ Solo se ejecutan las 3 nuevas; catálogos, columnas y claves correctos</td></tr>
+  <tr><td>MySQL, con <code>main</code> + el seeder antiguo (ids 0 y 5 %)</td><td>✅ Los catálogos quedan corregidos</td></tr>
+  <tr><td>MySQL, con tu <code>000019</code> ya ejecutada → <code>rollback --step=1</code> → arreglo</td><td>✅</td></tr>
+  <tr><td>MySQL, instalación desde cero</td><td>✅ 18 + 3 migraciones</td></tr>
+  <tr><td><code>migrate:rollback --step=3</code> y volver a migrar</td><td>✅ Vuelve exactamente al estado de #155 y otra vez al nuevo</td></tr>
+  <tr><td>Comercial con tu catálogo (<code>FiscalidadPropuesta::opciones()</code>)</td><td>✅ Los 6 tratamientos</td></tr>
+  <tr><td>Pint en los 23 ficheros</td><td>✅</td></tr>
+  <tr><td>La guía paso a paso, ensayada desde tu commit <code>3534617</code></td><td>✅ Deja el código idéntico al probado</td></tr>
+  <tr><td>MariaDB 10.4 (la del CI)</td><td>⏳ La comprobará el CI al hacer push (job <code>mariadb</code>)</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="pendiente">11. 🗺️ Lo que queda para otros PR</h2>
+<p>Fuera de este PR, para que sea pequeño y se pueda revisar:</p>
+<ul>
+  <li><strong>Retirar <code>material</code> y <code>contrato_docencia</code></strong> (decisión E4: los recursos se gestionan en el ERP). Migración nueva con <code>dropIfExists</code> y un <code>down()</code> que las vuelva a crear.</li>
+  <li><strong><code>oferta.oferta_origen_id</code></strong> para las ofertas complementarias (E6).</li>
+  <li><strong>Pantalla de oferta:</strong> exigir <code>iva_motivo</code> cuando <code>$linea-&gt;tipo_iva-&gt;tratamiento()-&gt;requiereMotivo()</code>, y validar el proveedor con <code>exists:proveedores_datos,empresa_id</code>.</li>
+  <li><strong>Alumnos y RGPD:</strong> el NIF, el email y la dirección van en claro; el ERP cifra los de <code>personas</code>.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="glosario">12. 📒 Glosario</h2>
+<div class="tabla">
+<table>
+  <tr><th>Término</th><th>Qué es</th></tr>
+  <tr><td>Migración</td><td>Fichero PHP con un cambio de la base de datos (<code>up()</code>) y su vuelta atrás (<code>down()</code>). Se ejecuta una sola vez en cada base de datos.</td></tr>
+  <tr><td>Tabla <code>migrations</code></td><td>Donde Laravel apunta qué migraciones ha ejecutado ya y en qué lote.</td></tr>
+  <tr><td>Lote (<em>batch</em>)</td><td>Las migraciones que se ejecutaron en el mismo <code>php artisan migrate</code>. <code>rollback</code> deshace por lotes; <code>--step=N</code>, las últimas N.</td></tr>
+  <tr><td>Seeder</td><td>Clase que mete datos. Solo se ejecuta si alguien lo pide (<code>db:seed</code>): sirve para datos de prueba, no para datos que el código necesita.</td></tr>
+  <tr><td>Clave foránea (FK)</td><td>Regla de la base de datos: una columna solo admite ids que existan en otra tabla, y no deja borrar una fila que otra usa.</td></tr>
+  <tr><td><code>cast</code></td><td>Cómo convierte Eloquent una columna al leerla: <code>'boolean'</code> → <code>true</code>/<code>false</code>; <code>'decimal:2'</code> → texto exacto <code>"8.00"</code>, nunca <code>float</code>.</td></tr>
+  <tr><td>Squash and merge</td><td>Opción de GitHub que mete todos los commits del PR en <code>main</code> como uno solo.</td></tr>
+</table>
+</div>
+
+<p class="pie">Código en <code>codigo/</code> (23 ficheros). Probado sobre <code>main</code> <code>f13dca1</code> y la rama del PR #192 en <code>3534617</code>, el 5 de diciembre de 2026.</p>
+
+</main>
+</body>
+</html>
