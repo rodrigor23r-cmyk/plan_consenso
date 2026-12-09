@@ -1,0 +1,24 @@
+/* Pantallas de formación. Solo maquetación: tablas, filtros, avisos, formularios y botones usan las clases comunes erp-*. */
+.for-pagina { max-width: 1280px; margin: 0 auto; display: grid; gap: 16px; }
+.for-pagina.for-estrecha { max-width: 760px; }
+.for-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.for-cabecera h1 { margin: 0; }
+.for-cabecera p, .for-nota { margin: 4px 0 0; color: var(--erp-theme-muted, #647087); }
+.for-nota { display: block; font-size: 12px; }
+.for-bloque { background: var(--erp-theme-surface, #fff); border: 1px solid var(--erp-theme-border, #e0e5ed); border-radius: 6px; padding: 16px; }
+.for-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.for-campo { display: grid; gap: 4px; align-content: start; }
+.for-campo-ancho { grid-column: 1 / -1; }
+.for-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.for-lista-errores { margin: 4px 0 0; padding-left: 18px; }
+.for-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.for-casilla { align-content: center; }
+.for-casilla label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.for-casilla input[type="checkbox"] { width: auto; margin: 0; }
+.for-inactivo td { color: var(--erp-theme-muted, #647087); }
+.for-celda-accion { text-align: right; white-space: nowrap; }
+.for-celda-accion form { display: inline; margin: 0; }
+@media (max-width: 700px) {
+    .for-campos { grid-template-columns: minmax(0, 1fr); }
+    .for-campo-ancho { grid-column: auto; }
+}

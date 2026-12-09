@@ -1,0 +1,1450 @@
+diff --git a/app/Http/Controllers/Formacion/CursoCatalogoController.php b/app/Http/Controllers/Formacion/CursoCatalogoController.php
+index 5511a94..d9f181e 100644
+--- a/app/Http/Controllers/Formacion/CursoCatalogoController.php
++++ b/app/Http/Controllers/Formacion/CursoCatalogoController.php
+@@ -5,14 +5,17 @@ namespace App\Http\Controllers\Formacion;
+ use App\Http\Controllers\Controller;
+ use App\Http\Requests\Formacion\ActualizarCursoRequest;
+ use App\Http\Requests\Formacion\FiltroCursosRequest;
++use App\Http\Requests\Formacion\GuardarCursoRequest;
+ use App\Models\CursoCatalogo;
+ use App\Services\Formacion\ActualizarCurso;
++use App\Services\Formacion\BorrarCurso;
+ use App\Services\Formacion\ConsultaCursos;
++use App\Services\Formacion\CrearCurso;
+ use Illuminate\Http\RedirectResponse;
+ use Illuminate\View\View;
+ 
+ /**
+- * Pantallas del catálogo de cursos: listado y edición.
++ * Pantallas del catálogo de cursos: listado, alta, edición y borrado.
+  *
+  * El controlador solo coordina: recibe la petición ya autorizada (Policy en la ruta) y validada
+  * (FormRequest), llama a un servicio y devuelve una vista o una redirección. No tiene consultas
+@@ -20,8 +23,8 @@ use Illuminate\View\View;
+  *
+  * - Si el servicio rechaza un cambio (ValidationException), Laravel vuelve solo al formulario
+  *   con el mensaje en $errors. Por eso no hay try/catch.
+- * - ConsultaCursos se usa en varias acciones: va en el constructor. ActualizarCurso solo en una:
+- *   se inyecta en ese método.
++ * - ConsultaCursos se usa en varias acciones: va en el constructor. CrearCurso, ActualizarCurso y
++ *   BorrarCurso, cada uno solo en una: se inyectan en su método.
+  */
+ final class CursoCatalogoController extends Controller
+ {
+@@ -31,13 +34,32 @@ final class CursoCatalogoController extends Controller
+     {
+         return view('formacion.cursos.index', [
+             // withQueryString: los enlaces de página conservan los filtros.
+-            'cursos' => $this->consulta->listado($request->busqueda(), $request->familia())->withQueryString(),
++            'cursos' => $this->consulta->listado($request->busqueda(), $request->familia(), $request->activo())->withQueryString(),
+             'familias' => $this->consulta->familias(),
+             'busqueda' => $request->busqueda(),
+             'familia' => $request->familia(),
++            'activo' => $request->activo(),
+         ]);
+     }
+ 
++    public function create(): View
++    {
++        return view('formacion.cursos.create', [
++            // Un curso nuevo, sin guardar: rellena el formulario con los valores por defecto (activo).
++            'curso' => new CursoCatalogo(['activo' => true]),
++            'familias' => $this->consulta->familias(),
++            'niveles' => $this->consulta->niveles(),
++        ]);
++    }
++
++    public function store(GuardarCursoRequest $request, CrearCurso $servicio): RedirectResponse
++    {
++        $curso = $servicio->crear($request->validated());
++
++        return redirect()->route('formacion.cursos.index')
++            ->with('exito', "Curso «{$curso->nombre}» dado de alta.");
++    }
++
+     public function edit(CursoCatalogo $curso): View
+     {
+         return view('formacion.cursos.edit', [
+@@ -57,4 +79,14 @@ final class CursoCatalogoController extends Controller
+         return redirect()->route('formacion.cursos.index')
+             ->with('exito', "Curso «{$guardado->nombre}» guardado.");
+     }
++
++    public function destroy(CursoCatalogo $curso, BorrarCurso $servicio): RedirectResponse
++    {
++        // Si el curso se ha usado, el servicio lanza ValidationException y Laravel vuelve
++        // al listado con el motivo en $errors.
++        $nombre = $servicio->borrar($curso->id);
++
++        return redirect()->route('formacion.cursos.index')
++            ->with('exito', "Curso «{$nombre}» borrado.");
++    }
+ }
+diff --git a/app/Http/Requests/Formacion/ActualizarCursoRequest.php b/app/Http/Requests/Formacion/ActualizarCursoRequest.php
+index 83be0b5..baae5ae 100644
+--- a/app/Http/Requests/Formacion/ActualizarCursoRequest.php
++++ b/app/Http/Requests/Formacion/ActualizarCursoRequest.php
+@@ -2,62 +2,22 @@
+ 
+ namespace App\Http\Requests\Formacion;
+ 
+-use Illuminate\Foundation\Http\FormRequest;
+-use Illuminate\Validation\Rule;
++use App\Models\CursoCatalogo;
+ 
+ /**
+- * Datos del formulario "Editar curso": que lleguen todos y con forma correcta.
++ * Datos del formulario "Editar curso". Mismos campos y mensajes que el alta (GuardarCursoRequest).
+  *
+- * Aquí solo va lo que se comprueba mirando el formulario (obligatorio, longitud, que la familia exista...).
+- * Las reglas de negocio, que dependen del estado de los datos al guardar, van en el servicio (ActualizarCurso).
+- * Quién puede editar lo decide CursoCatalogoPolicy en la ruta, antes de llegar aquí.
++ * Solo cambia una cosa: el curso que se edita no cuenta como repetido. Si no, guardar "Excel avanzado"
++ * con su propio nombre daría "Ya existe un curso con ese nombre".
+  *
++ * Desactivar o volver a activar un curso es editarlo: la casilla "activo" va en este formulario.
+  * Si algo falla, Laravel vuelve al formulario con los errores ($errors) y lo escrito (old()).
+  */
+-final class ActualizarCursoRequest extends FormRequest
++final class ActualizarCursoRequest extends GuardarCursoRequest
+ {
+-    /** @return array<string, list<mixed>> */
+-    public function rules(): array
++    /** El {curso} de la ruta, que Laravel ya ha convertido en un CursoCatalogo. */
++    protected function cursoQueSeEdita(): ?CursoCatalogo
+     {
+-        return [
+-            // Las longitudes son las de las columnas de curso_catalogo.
+-            'nombre' => ['required', 'string', 'max:90',
+-                // Que no haya otro curso con el mismo nombre. ignore(): el propio curso no cuenta.
+-                Rule::unique('curso_catalogo', 'nombre')->ignore($this->route('curso'))],
+-            'descripcion' => ['required', 'string', 'max:180'],
+-            'horas' => ['required', 'integer', 'min:1', 'max:2000'],
+-            'familia_profesional_id' => ['required', 'integer', Rule::exists('familia_profesional', 'id')],
+-            'nivel_curso_id' => ['required', 'integer', Rule::exists('nivel_curso', 'id')],
+-        ];
+-    }
+-
+-    /** Nombres de los campos en los mensajes (:attribute). */
+-    public function attributes(): array
+-    {
+-        return [
+-            'nombre' => 'el nombre',
+-            'descripcion' => 'la descripción',
+-            'horas' => 'las horas',
+-            'familia_profesional_id' => 'la familia profesional',
+-            'nivel_curso_id' => 'el nivel',
+-        ];
+-    }
+-
+-    /** El ERP no tiene traducciones de validación: los mensajes se escriben aquí, en castellano. */
+-    public function messages(): array
+-    {
+-        return [
+-            'required' => 'Falta :attribute.',
+-            'nombre.max' => 'El nombre admite como máximo :max caracteres.',
+-            'nombre.unique' => 'Ya existe un curso con ese nombre.',
+-            'descripcion.max' => 'La descripción admite como máximo :max caracteres.',
+-            'horas.integer' => 'Las horas deben ser un número entero.',
+-            'horas.min' => 'Un curso tiene al menos :min hora.',
+-            'horas.max' => 'Un curso tiene como máximo :max horas.',
+-            'familia_profesional_id.integer' => 'Elige una familia profesional de la lista.',
+-            'familia_profesional_id.exists' => 'Elige una familia profesional de la lista.',
+-            'nivel_curso_id.integer' => 'Elige un nivel de la lista.',
+-            'nivel_curso_id.exists' => 'Elige un nivel de la lista.',
+-        ];
++        return $this->route('curso');
+     }
+ }
+diff --git a/app/Http/Requests/Formacion/FiltroCursosRequest.php b/app/Http/Requests/Formacion/FiltroCursosRequest.php
+index 59c4cf8..6f98d37 100644
+--- a/app/Http/Requests/Formacion/FiltroCursosRequest.php
++++ b/app/Http/Requests/Formacion/FiltroCursosRequest.php
+@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
+ use Illuminate\Validation\Rule;
+ 
+ /**
+- * Filtros del listado de cursos (parámetros de la URL: ?q=excel&familia=12).
++ * Filtros del listado de cursos (parámetros de la URL: ?q=excel&familia=12&activo=1).
+  * Quién puede ver el listado lo decide CursoCatalogoPolicy en la ruta, antes de llegar aquí.
+  */
+ final class FiltroCursosRequest extends FormRequest
+@@ -17,6 +17,8 @@ final class FiltroCursosRequest extends FormRequest
+         return [
+             'q' => ['nullable', 'string', 'max:100'],
+             'familia' => ['nullable', 'integer', Rule::exists('familia_profesional', 'id')],
++            // 1 = solo activos, 0 = solo inactivos, vacío = todos.
++            'activo' => ['nullable', Rule::in(['0', '1'])],
+         ];
+     }
+ 
+@@ -26,6 +28,7 @@ final class FiltroCursosRequest extends FormRequest
+         return [
+             'q.max' => 'La búsqueda admite como máximo :max caracteres.',
+             'familia.*' => 'La familia profesional elegida no existe.',
++            'activo.in' => 'Elige activos, inactivos o todos.',
+         ];
+     }
+ 
+@@ -43,4 +46,19 @@ final class FiltroCursosRequest extends FormRequest
+     {
+         return $this->filled('familia') ? $this->integer('familia') : null;
+     }
++
++    /**
++     * true = solo activos, false = solo inactivos, null = todos.
++     *
++     * Comparación explícita con '1' y '0': filled() y boolean() tratan "0" de formas distintas
++     * (filled('activo') con "0" es true, pero "0" es falsy en PHP). Así no hay dudas.
++     */
++    public function activo(): ?bool
++    {
++        return match ($this->query('activo')) {
++            '1' => true,
++            '0' => false,
++            default => null,
++        };
++    }
+ }
+diff --git a/app/Http/Requests/Formacion/GuardarCursoRequest.php b/app/Http/Requests/Formacion/GuardarCursoRequest.php
+new file mode 100644
+index 0000000..60c0942
+--- /dev/null
++++ b/app/Http/Requests/Formacion/GuardarCursoRequest.php
+@@ -0,0 +1,82 @@
++<?php
++
++namespace App\Http\Requests\Formacion;
++
++use App\Models\CursoCatalogo;
++use Illuminate\Foundation\Http\FormRequest;
++use Illuminate\Validation\Rule;
++
++/**
++ * Datos del formulario "Nuevo curso": que lleguen todos y con forma correcta.
++ *
++ * "Editar curso" (ActualizarCursoRequest) hereda de esta clase: los campos y los mensajes son los mismos.
++ * La única diferencia es cursoQueSeEdita(): al editar, el propio curso no cuenta como repetido.
++ *
++ * Aquí solo va lo que se comprueba mirando el formulario (obligatorio, longitud, que la familia exista...).
++ * Las reglas que dependen del estado de los datos al guardar van en los servicios.
++ * Quién puede crear o editar lo decide CursoCatalogoPolicy en la ruta, antes de llegar aquí.
++ */
++class GuardarCursoRequest extends FormRequest
++{
++    /** @return array<string, list<mixed>> */
++    public function rules(): array
++    {
++        return [
++            // Las longitudes son las de las columnas de curso_catalogo.
++            'codigo' => ['required', 'string', 'max:20',
++                // ignore(null) no ignora nada: en el alta se comparan todos los cursos.
++                Rule::unique('curso_catalogo', 'codigo')->ignore($this->cursoQueSeEdita())],
++            'nombre' => ['required', 'string', 'max:90',
++                Rule::unique('curso_catalogo', 'nombre')->ignore($this->cursoQueSeEdita())],
++            'descripcion' => ['required', 'string', 'max:180'],
++            'horas' => ['required', 'integer', 'min:1', 'max:2000'],
++            'familia_profesional_id' => ['required', 'integer', Rule::exists('familia_profesional', 'id')],
++            'nivel_curso_id' => ['required', 'integer', Rule::exists('nivel_curso', 'id')],
++            // required y no solo boolean: una casilla sin marcar no se envía. El formulario manda
++            // siempre un campo oculto con 0 delante de la casilla (ver _campos.blade.php). Sin
++            // required, si faltara, el curso se quedaría como estaba sin que nadie se enterase.
++            'activo' => ['required', 'boolean'],
++        ];
++    }
++
++    /** El curso que se está editando; en el alta, ninguno. */
++    protected function cursoQueSeEdita(): ?CursoCatalogo
++    {
++        return null;
++    }
++
++    /** Nombres de los campos en los mensajes (:attribute). */
++    public function attributes(): array
++    {
++        return [
++            'codigo' => 'el código',
++            'nombre' => 'el nombre',
++            'descripcion' => 'la descripción',
++            'horas' => 'las horas',
++            'familia_profesional_id' => 'la familia profesional',
++            'nivel_curso_id' => 'el nivel',
++        ];
++    }
++
++    /** El ERP no tiene traducciones de validación: los mensajes se escriben aquí, en castellano. */
++    public function messages(): array
++    {
++        return [
++            'required' => 'Falta :attribute.',
++            'codigo.max' => 'El código admite como máximo :max caracteres.',
++            'codigo.unique' => 'Ya existe un curso con ese código.',
++            'nombre.max' => 'El nombre admite como máximo :max caracteres.',
++            'nombre.unique' => 'Ya existe un curso con ese nombre.',
++            'descripcion.max' => 'La descripción admite como máximo :max caracteres.',
++            'horas.integer' => 'Las horas deben ser un número entero.',
++            'horas.min' => 'Un curso tiene al menos :min hora.',
++            'horas.max' => 'Un curso tiene como máximo :max horas.',
++            'familia_profesional_id.integer' => 'Elige una familia profesional de la lista.',
++            'familia_profesional_id.exists' => 'Elige una familia profesional de la lista.',
++            'nivel_curso_id.integer' => 'Elige un nivel de la lista.',
++            'nivel_curso_id.exists' => 'Elige un nivel de la lista.',
++            'activo.required' => 'Indica si el curso está activo.',
++            'activo.boolean' => 'Indica si el curso está activo.',
++        ];
++    }
++}
+diff --git a/app/Models/CursoCatalogo.php b/app/Models/CursoCatalogo.php
+index baee220..b3e6ef9 100644
+--- a/app/Models/CursoCatalogo.php
++++ b/app/Models/CursoCatalogo.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use Illuminate\Database\Eloquent\Builder;
+ use Illuminate\Database\Eloquent\Model;
+ 
+ class CursoCatalogo extends Model
+@@ -12,14 +13,17 @@ class CursoCatalogo extends Model
+         'familia_profesional_id' => 'int',
+         'nivel_curso_id' => 'int',
+         'horas' => 'int',
++        'activo' => 'bool',
+     ];
+ 
+     protected $fillable = [
++        'codigo',
+         'familia_profesional_id',
+         'nivel_curso_id',
+         'nombre',
+         'descripcion',
+         'horas',
++        'activo',
+         'created_at',
+         'updated_at',
+     ];
+@@ -49,4 +53,19 @@ class CursoCatalogo extends Model
+     {
+         return $this->hasMany(CursoServicio::class)->orderBy('orden');
+     }
++
++    /**
++     * Regla de #205: un curso inactivo no admite ediciones nuevas.
++     * La comprobará el servicio que cree ediciones (todavía no existe) antes de guardar.
++     */
++    public function admiteEdicionesNuevas(): bool
++    {
++        return $this->activo;
++    }
++
++    /** CursoCatalogo::query()->activos(): solo los cursos activos (para elegir curso en una edición nueva). */
++    public function scopeActivos(Builder $query): void
++    {
++        $query->where('activo', true);
++    }
+ }
+diff --git a/app/Policies/CursoCatalogoPolicy.php b/app/Policies/CursoCatalogoPolicy.php
+index 55c58a6..70dbbec 100644
+--- a/app/Policies/CursoCatalogoPolicy.php
++++ b/app/Policies/CursoCatalogoPolicy.php
+@@ -29,9 +29,25 @@ final class CursoCatalogoPolicy
+             || ($usuario->tieneNivel('comercial') && $usuario->puedeAccederModulo('propuestas', 'ver'));
+     }
+ 
+-    /** Cambiar un curso: solo el administrador. */
++    /** Dar de alta un curso: solo el administrador. */
++    public function create(Usuario $usuario): bool
++    {
++        return $usuario->esAdministrador();
++    }
++
++    /** Cambiar un curso (también activarlo o desactivarlo): solo el administrador. */
+     public function update(Usuario $usuario, CursoCatalogo $curso): bool
+     {
+         return $usuario->esAdministrador();
+     }
++
++    /**
++     * Borrar un curso: solo el administrador.
++     * Si el curso se ha usado (ediciones, itinerarios) lo rechaza el servicio BorrarCurso, no la Policy:
++     * eso depende de los datos, no de quién lo pide.
++     */
++    public function delete(Usuario $usuario, CursoCatalogo $curso): bool
++    {
++        return $usuario->esAdministrador();
++    }
+ }
+diff --git a/app/Services/Formacion/ActualizarCurso.php b/app/Services/Formacion/ActualizarCurso.php
+index 0ba884a..e53c60a 100644
+--- a/app/Services/Formacion/ActualizarCurso.php
++++ b/app/Services/Formacion/ActualizarCurso.php
+@@ -3,6 +3,7 @@
+ namespace App\Services\Formacion;
+ 
+ use App\Models\CursoCatalogo;
++use Illuminate\Database\UniqueConstraintViolationException;
+ use Illuminate\Support\Facades\DB;
+ use Illuminate\Validation\ValidationException;
+ 
+@@ -12,26 +13,32 @@ use Illuminate\Validation\ValidationException;
+  * Regla de negocio (de ejemplo, pendiente de confirmar con el cliente):
+  * si el curso ya tiene ediciones, sus horas no se cambian. Cada edición se planificó y se
+  * presupuestó con las horas del catálogo; si cambiaran, el catálogo ya no explicaría esas ediciones.
+- * El resto de datos (nombre, descripción, familia, nivel) se puede cambiar siempre.
++ * El resto de datos (código, nombre, descripción, familia, nivel, activo) se puede cambiar siempre.
+  *
+  * La regla va aquí y no en el FormRequest porque depende de los datos en el momento de guardar.
+  * Por eso se lee el curso dentro de la transacción y bloqueado (lockForUpdate): si dos personas
+  * guardan a la vez, la segunda espera y lee lo que guardó la primera.
++ *
++ * Código repetido a la vez por dos personas: igual que en CrearCurso, lo frena el índice único.
+  */
+ final class ActualizarCurso
+ {
+-    /** @param  array{nombre: string, descripcion: string, horas: int|string, familia_profesional_id: int|string, nivel_curso_id: int|string}  $datos */
++    /** @param  array{codigo: string, nombre: string, descripcion: string, horas: int|string, familia_profesional_id: int|string, nivel_curso_id: int|string, activo: bool|string}  $datos */
+     public function actualizar(int $cursoId, array $datos): CursoCatalogo
+     {
+-        return DB::transaction(function () use ($cursoId, $datos): CursoCatalogo {
+-            $curso = CursoCatalogo::query()->lockForUpdate()->findOrFail($cursoId);
++        try {
++            return DB::transaction(function () use ($cursoId, $datos): CursoCatalogo {
++                $curso = CursoCatalogo::query()->lockForUpdate()->findOrFail($cursoId);
+ 
+-            $this->comprobarHoras($curso, (int) $datos['horas']);
++                $this->comprobarHoras($curso, (int) $datos['horas']);
+ 
+-            $curso->update($datos);
++                $curso->update($datos);
+ 
+-            return $curso;
+-        });
++                return $curso;
++            });
++        } catch (UniqueConstraintViolationException) {
++            throw ValidationException::withMessages(['codigo' => 'Ya existe un curso con ese código.']);
++        }
+     }
+ 
+     private function comprobarHoras(CursoCatalogo $curso, int $horasNuevas): void
+diff --git a/app/Services/Formacion/BorrarCurso.php b/app/Services/Formacion/BorrarCurso.php
+new file mode 100644
+index 0000000..1f801f5
+--- /dev/null
++++ b/app/Services/Formacion/BorrarCurso.php
+@@ -0,0 +1,63 @@
++<?php
++
++namespace App\Services\Formacion;
++
++use App\Models\CursoCatalogo;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Validation\ValidationException;
++
++/**
++ * Borra un curso del catálogo, solo si no se ha usado.
++ *
++ * "Usado" (issue #205) = tiene ediciones o forma parte de algún itinerario. Un curso usado no se
++ * borra: esas ediciones e itinerarios dejarían de saber de qué curso son. Para que no se use más,
++ * se desactiva.
++ *
++ * Su plantilla de servicios (curso_servicio: docencia, manual, coffee break...) es parte del propio
++ * curso, no un uso: se borra con él. La clave foránea de curso_servicio es NO ACTION (no borra en
++ * cascada), por eso se borran antes las filas hijas y después el curso, en la misma transacción.
++ *
++ * Es regla de negocio y depende de los datos en el momento de borrar: por eso va aquí y no en la
++ * Policy, y se lee el curso bloqueado (lockForUpdate) dentro de la transacción.
++ */
++final class BorrarCurso
++{
++    /** @return string El nombre del curso borrado, para el mensaje de la pantalla. */
++    public function borrar(int $cursoId): string
++    {
++        return DB::transaction(function () use ($cursoId): string {
++            $curso = CursoCatalogo::query()->lockForUpdate()->findOrFail($cursoId);
++
++            $this->comprobarQueNoSeHaUsado($curso);
++
++            $curso->curso_servicios()->delete();
++            $curso->delete();
++
++            return $curso->nombre;
++        });
++    }
++
++    private function comprobarQueNoSeHaUsado(CursoCatalogo $curso): void
++    {
++        $ediciones = $curso->curso_edicions()->count();
++        $itinerarios = $curso->itinerario_catalogos()->count();
++
++        if ($ediciones === 0 && $itinerarios === 0) {
++            return;
++        }
++
++        $motivos = [];
++        if ($ediciones > 0) {
++            $motivos[] = $ediciones === 1 ? 'tiene 1 edición' : "tiene {$ediciones} ediciones";
++        }
++        if ($itinerarios > 0) {
++            $motivos[] = $itinerarios === 1 ? 'forma parte de 1 itinerario' : "forma parte de {$itinerarios} itinerarios";
++        }
++
++        // Lanzar la excepción deshace la transacción: no se borra nada.
++        throw ValidationException::withMessages([
++            'curso' => sprintf('No se puede borrar «%s»: %s. Si no quieres que se use más, desactívalo.',
++                $curso->nombre, implode(' y ', $motivos)),
++        ]);
++    }
++}
+diff --git a/app/Services/Formacion/ConsultaCursos.php b/app/Services/Formacion/ConsultaCursos.php
+index f0d0069..49b4cdd 100644
+--- a/app/Services/Formacion/ConsultaCursos.php
++++ b/app/Services/Formacion/ConsultaCursos.php
+@@ -19,18 +19,23 @@ final class ConsultaCursos
+      *
+      * with(): carga las familias y niveles de toda la página en 2 consultas, no en 2 por fila
+      * (el problema "N+1"). withCount(): cuenta las ediciones dentro de la misma consulta.
++     *
++     * $activo: true = solo activos, false = solo inactivos, null = todos.
+      */
+-    public function listado(?string $busqueda = null, ?int $familiaId = null): LengthAwarePaginator
++    public function listado(?string $busqueda = null, ?int $familiaId = null, ?bool $activo = null): LengthAwarePaginator
+     {
+         return CursoCatalogo::query()
+             ->with(['familia_profesional:id,codigo,nombre', 'nivel_curso:id,codigo'])
+             ->withCount('curso_edicions')
+             ->when($busqueda !== null, function (Builder $consulta) use ($busqueda): void {
+                 $patron = '%'.$busqueda.'%';
++                // Entre paréntesis: (nombre OR descripción OR código) AND familia AND activo.
+                 $consulta->where(fn (Builder $q) => $q->where('nombre', 'like', $patron)
+-                    ->orWhere('descripcion', 'like', $patron));
++                    ->orWhere('descripcion', 'like', $patron)
++                    ->orWhere('codigo', 'like', $patron));
+             })
+             ->when($familiaId !== null, fn (Builder $consulta) => $consulta->where('familia_profesional_id', $familiaId))
++            ->when($activo !== null, fn (Builder $consulta) => $consulta->where('activo', $activo))
+             // El id desempata: sin él, dos cursos con el mismo orden podrían salir en las dos páginas.
+             ->orderBy('nombre')->orderBy('id')
+             ->paginate(self::POR_PAGINA);
+diff --git a/app/Services/Formacion/CrearCurso.php b/app/Services/Formacion/CrearCurso.php
+new file mode 100644
+index 0000000..a1d63cc
+--- /dev/null
++++ b/app/Services/Formacion/CrearCurso.php
+@@ -0,0 +1,29 @@
++<?php
++
++namespace App\Services\Formacion;
++
++use App\Models\CursoCatalogo;
++use Illuminate\Database\UniqueConstraintViolationException;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Validation\ValidationException;
++
++/**
++ * Da de alta un curso en el catálogo.
++ *
++ * El FormRequest ya ha comprobado que el código no se repite. Pero entre esa comprobación y el
++ * INSERT pasan unos milisegundos: si dos administradores dan de alta el mismo código a la vez, los
++ * dos pasan la validación. El índice único de la base de datos frena al segundo; aquí se traduce
++ * ese error a un mensaje para el formulario, en vez de una página de error 500.
++ */
++final class CrearCurso
++{
++    /** @param  array{codigo: string, nombre: string, descripcion: string, horas: int|string, familia_profesional_id: int|string, nivel_curso_id: int|string, activo: bool|string}  $datos */
++    public function crear(array $datos): CursoCatalogo
++    {
++        try {
++            return DB::transaction(fn (): CursoCatalogo => CursoCatalogo::query()->create($datos));
++        } catch (UniqueConstraintViolationException) {
++            throw ValidationException::withMessages(['codigo' => 'Ya existe un curso con ese código.']);
++        }
++    }
++}
+diff --git a/database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php b/database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php
+new file mode 100644
+index 0000000..70bc90f
+--- /dev/null
++++ b/database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php
+@@ -0,0 +1,57 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++
++/**
++ * Catálogo de cursos (issue #205): código del curso y si está activo.
++ *
++ * - codigo: obligatorio, único, de formato libre, como máximo 20 caracteres.
++ * - activo: por defecto verdadero. Un curso inactivo sigue en el catálogo, pero no admite ediciones nuevas.
++ *
++ * Los cursos que ya existen no tienen código, así que se hace en tres pasos:
++ * 1. añadir la columna admitiendo nulos;
++ * 2. dar a cada curso un código provisional a partir de su id: CUR-00001, CUR-00002...
++ *    (no se repite porque el id no se repite; el administrador puede cambiarlo después);
++ * 3. hacerla obligatoria y única.
++ *
++ * Un Schema::table por paso: SQLite (los tests) rehace la tabla en algunos de ellos.
++ */
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('curso_catalogo', function (Blueprint $table) {
++            $table->string('codigo', 20)->nullable()->after('id')->comment('Código del curso, único');
++            $table->boolean('activo')->default(true)->after('horas')->comment('Si admite ediciones nuevas');
++        });
++
++        // En PHP y no con CONCAT/LPAD: SQLite no tiene LPAD. sprintf('%05d', 7) = "00007".
++        DB::table('curso_catalogo')->whereNull('codigo')->orderBy('id')->select('id')
++            ->each(function (object $curso): void {
++                DB::table('curso_catalogo')->where('id', $curso->id)
++                    ->update(['codigo' => sprintf('CUR-%05d', $curso->id)]);
++            });
++
++        Schema::table('curso_catalogo', function (Blueprint $table) {
++            $table->string('codigo', 20)->nullable(false)->comment('Código del curso, único')->change();
++        });
++
++        Schema::table('curso_catalogo', function (Blueprint $table) {
++            $table->unique('codigo', 'curso_catalogo_codigo_unique');
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('curso_catalogo', function (Blueprint $table) {
++            $table->dropUnique('curso_catalogo_codigo_unique');
++        });
++
++        Schema::table('curso_catalogo', function (Blueprint $table) {
++            $table->dropColumn(['codigo', 'activo']);
++        });
++    }
++};
+diff --git a/database/seeders/FormacionDatosPruebaSeeder.php b/database/seeders/FormacionDatosPruebaSeeder.php
+new file mode 100644
+index 0000000..89ffdb6
+--- /dev/null
++++ b/database/seeders/FormacionDatosPruebaSeeder.php
+@@ -0,0 +1,107 @@
++<?php
++
++namespace Database\Seeders;
++
++use App\Models\CursoCatalogo;
++use App\Models\CursoEdicion;
++use App\Models\EstadoCurso;
++use Illuminate\Database\Seeder;
++use Illuminate\Support\Carbon;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * Datos DE PRUEBA del catálogo de cursos (#205): 100 cursos y 100 ediciones.
++ *
++ * - Cursos CUR-T0001 ... CUR-T0100. La "T" los separa de los códigos provisionales de la migración
++ *   (CUR-00001...): no chocan nunca.
++ * - Las 100 ediciones son de los 20 primeros cursos, 5 cada uno. Los otros 80 quedan sin ediciones,
++ *   así se pueden probar las dos cosas: borrar (sin ediciones) y que no se pueda (con ediciones).
++ * - Uno de cada 10 cursos está inactivo.
++ *
++ * Se puede ejecutar varias veces: no repite lo que ya existe (busca por código).
++ * NO va en DatabaseSeeder ni en ninguna migración: son datos de prueba, no datos que el ERP necesite.
++ *
++ *   php artisan db:seed --class=FormacionDatosPruebaSeeder
++ *
++ * Solo en una base de datos local de pruebas.
++ */
++class FormacionDatosPruebaSeeder extends Seeder
++{
++    private const CURSOS = 100;
++
++    private const CURSOS_CON_EDICIONES = 20;
++
++    private const EDICIONES_POR_CURSO = 5;
++
++    private const TEMAS = [
++        'Excel', 'Word', 'Contabilidad', 'Nóminas', 'Atención al cliente', 'Inglés comercial', 'Prevención de riesgos',
++        'Primeros auxilios', 'Manipulación de alimentos', 'Carretilla elevadora', 'Marketing digital', 'Redes sociales',
++        'Ciberseguridad', 'Programación', 'Bases de datos', 'Liderazgo', 'Gestión del tiempo', 'Igualdad', 'Soldadura',
++        'Electricidad básica',
++    ];
++
++    /** Familias profesionales y niveles que carga la migración 2026_12_05_100001 (ids reales). */
++    private const FAMILIAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 99];
++
++    private const NIVELES = [1, 2, 3, 99];
++
++    private const HORAS = [10, 20, 30, 40, 60, 80, 100, 120];
++
++    private const LUGARES = ['Aula 1', 'Aula 2', 'Online', 'Sede del cliente'];
++
++    public function run(): void
++    {
++        DB::transaction(function (): void {
++            for ($n = 1; $n <= self::CURSOS; $n++) {
++                $curso = $this->curso($n);
++
++                if ($n <= self::CURSOS_CON_EDICIONES && ! $curso->curso_edicions()->exists()) {
++                    for ($e = 1; $e <= self::EDICIONES_POR_CURSO; $e++) {
++                        $this->edicion($curso, $n, $e);
++                    }
++                }
++            }
++        });
++    }
++
++    private function curso(int $n): CursoCatalogo
++    {
++        $tema = self::TEMAS[($n - 1) % count(self::TEMAS)];
++
++        // firstOrCreate: si ya existe un curso con ese código, lo devuelve sin tocarlo.
++        return CursoCatalogo::query()->firstOrCreate(
++            ['codigo' => sprintf('CUR-T%04d', $n)],
++            [
++                // El número hace el nombre único (el nombre también es único en el catálogo).
++                'nombre' => sprintf('%s (prueba %03d)', $tema, $n),
++                'descripcion' => "Curso de prueba de {$tema}. Generado por FormacionDatosPruebaSeeder.",
++                'horas' => self::HORAS[($n - 1) % count(self::HORAS)],
++                'familia_profesional_id' => self::FAMILIAS[($n - 1) % count(self::FAMILIAS)],
++                'nivel_curso_id' => self::NIVELES[($n - 1) % count(self::NIVELES)],
++                'activo' => $n % 10 !== 0,
++            ],
++        );
++    }
++
++    private function edicion(CursoCatalogo $curso, int $n, int $e): void
++    {
++        // Una edición al mes a partir de enero de 2027, desplazada unos días según el curso.
++        $inicio = Carbon::create(2027, 1, 11)->addMonthsNoOverflow($e - 1)->addDays($n % 14);
++        // Unas 5 horas por día lectivo, como mínimo 1 día.
++        $dias = max(1, intdiv($curso->horas, 5));
++
++        CursoEdicion::query()->create([
++            'curso_catalogo_id' => $curso->id,
++            // estado_curso solo tiene ALTA y BAJA: la quinta edición de cada curso, de baja.
++            'estado_curso_id' => $e === self::EDICIONES_POR_CURSO ? EstadoCurso::BAJA : EstadoCurso::ALTA,
++            'nombre' => sprintf('%s · edición %d', $curso->codigo, $e),
++            'descripcion' => "Edición {$e} de {$curso->nombre}.",
++            'fecha_inicio' => $inicio->toDateString(),
++            'fecha_fin' => $inicio->copy()->addDays($dias - 1)->toDateString(),
++            'dias' => $dias,
++            'lugar' => self::LUGARES[($n + $e) % count(self::LUGARES)],
++            'horas' => $curso->horas,
++            'alumnos' => [10, 12, 15, 20, 25][$e - 1],
++        ]);
++    }
++}
+diff --git a/public/css/formacion.css b/public/css/formacion.css
+index 34e62c7..7dbb337 100644
+--- a/public/css/formacion.css
++++ b/public/css/formacion.css
+@@ -12,6 +12,12 @@
+ .for-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+ .for-lista-errores { margin: 4px 0 0; padding-left: 18px; }
+ .for-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
++.for-casilla { align-content: center; }
++.for-casilla label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
++.for-casilla input[type="checkbox"] { width: auto; margin: 0; }
++.for-inactivo td { color: var(--erp-theme-muted, #647087); }
++.for-celda-accion { text-align: right; white-space: nowrap; }
++.for-celda-accion form { display: inline; margin: 0; }
+ @media (max-width: 700px) {
+     .for-campos { grid-template-columns: minmax(0, 1fr); }
+     .for-campo-ancho { grid-column: auto; }
+diff --git a/resources/views/formacion/cursos/_campos.blade.php b/resources/views/formacion/cursos/_campos.blade.php
+new file mode 100644
+index 0000000..d43898c
+--- /dev/null
++++ b/resources/views/formacion/cursos/_campos.blade.php
+@@ -0,0 +1,60 @@
++{{--
++    Campos del curso, comunes a "Nuevo curso" (create) y "Editar curso" (edit).
++    Recibe $curso (en el alta, uno sin guardar), $familias, $niveles y $ediciones (en el alta, 0).
++    old(): si la validación falla, el formulario vuelve con lo que se había escrito.
++--}}
++<div class="for-campos">
++    <label class="for-campo">Código
++        <input name="codigo" maxlength="20" required value="{{ old('codigo', $curso->codigo) }}" @error('codigo') aria-invalid="true" @enderror>
++        @error('codigo')<span class="erp-error">{{ $message }}</span>@enderror
++    </label>
++
++    {{-- Una casilla sin marcar no se envía. El campo oculto va delante con 0: si la casilla está
++         marcada, su 1 llega después y lo sustituye. Así "activo" llega siempre (GuardarCursoRequest). --}}
++    <div class="for-campo for-casilla">
++        <input type="hidden" name="activo" value="0">
++        <label>
++            <input type="checkbox" name="activo" value="1" @checked((bool) old('activo', $curso->activo))>
++            Activo
++        </label>
++        <span class="for-nota">Un curso inactivo sigue en el catálogo, pero no admite ediciones nuevas.</span>
++        @error('activo')<span class="erp-error">{{ $message }}</span>@enderror
++    </div>
++
++    <label class="for-campo for-campo-ancho">Nombre
++        <input name="nombre" maxlength="90" required value="{{ old('nombre', $curso->nombre) }}" @error('nombre') aria-invalid="true" @enderror>
++        @error('nombre')<span class="erp-error">{{ $message }}</span>@enderror
++    </label>
++
++    <label class="for-campo for-campo-ancho">Descripción
++        <textarea name="descripcion" maxlength="180" rows="3" required @error('descripcion') aria-invalid="true" @enderror>{{ old('descripcion', $curso->descripcion) }}</textarea>
++        @error('descripcion')<span class="erp-error">{{ $message }}</span>@enderror
++    </label>
++
++    <label class="for-campo">Familia profesional
++        <select name="familia_profesional_id" required @error('familia_profesional_id') aria-invalid="true" @enderror>
++            {{-- En el alta no hay familia elegida: la primera opción, vacía, obliga a escoger una. --}}
++            <option value="">Elige una familia</option>
++            @foreach($familias as $opcion)
++                <option value="{{ $opcion->id }}" @selected((int) old('familia_profesional_id', $curso->familia_profesional_id) === $opcion->id)>{{ $opcion->nombre }}</option>
++            @endforeach
++        </select>
++        @error('familia_profesional_id')<span class="erp-error">{{ $message }}</span>@enderror
++    </label>
++
++    <label class="for-campo">Nivel
++        <select name="nivel_curso_id" required @error('nivel_curso_id') aria-invalid="true" @enderror>
++            <option value="">Elige un nivel</option>
++            @foreach($niveles as $opcion)
++                <option value="{{ $opcion->id }}" @selected((int) old('nivel_curso_id', $curso->nivel_curso_id) === $opcion->id)>{{ $opcion->codigo }}</option>
++            @endforeach
++        </select>
++        @error('nivel_curso_id')<span class="erp-error">{{ $message }}</span>@enderror
++    </label>
++
++    <label class="for-campo">Horas
++        <input type="number" name="horas" min="1" max="2000" step="1" required value="{{ old('horas', $curso->horas) }}"
++            @readonly($ediciones > 0) @error('horas') aria-invalid="true" @enderror>
++        @error('horas')<span class="erp-error">{{ $message }}</span>@enderror
++    </label>
++</div>
+diff --git a/resources/views/formacion/cursos/create.blade.php b/resources/views/formacion/cursos/create.blade.php
+new file mode 100644
+index 0000000..b35f6f6
+--- /dev/null
++++ b/resources/views/formacion/cursos/create.blade.php
+@@ -0,0 +1,38 @@
++@extends('layouts.erp')
++@section('titulo', 'Nuevo curso')
++@section('contenido')
++<link rel="stylesheet" href="{{ asset('css/formacion.css') }}?v={{ filemtime(public_path('css/formacion.css')) }}">
++
++<div class="for-pagina for-estrecha">
++    <header class="for-cabecera">
++        <div>
++            <h1>Nuevo curso</h1>
++            <p>Alta en el catálogo de cursos.</p>
++        </div>
++    </header>
++
++    {{-- $errors: del FormRequest (datos mal escritos) o del servicio (código repetido a la vez). --}}
++    @if($errors->any())
++        <x-erp.aviso tipo="error">
++            <strong>No se ha guardado. Revisa estos datos:</strong>
++            <ul class="for-lista-errores">
++                @foreach($errors->all() as $mensaje)
++                    <li>{{ $mensaje }}</li>
++                @endforeach
++            </ul>
++        </x-erp.aviso>
++    @endif
++
++    <x-erp.formulario class="for-bloque" method="POST" action="{{ route('formacion.cursos.store') }}">
++        @csrf
++
++        {{-- Un curso nuevo no tiene ediciones: las horas se pueden escribir. --}}
++        @include('formacion.cursos._campos', ['ediciones' => 0])
++
++        <div class="for-acciones">
++            <x-erp.accion type="submit" variante="primary">Dar de alta</x-erp.accion>
++            <x-erp.accion :href="route('formacion.cursos.index')">Cancelar</x-erp.accion>
++        </div>
++    </x-erp.formulario>
++</div>
++@endsection
+diff --git a/resources/views/formacion/cursos/edit.blade.php b/resources/views/formacion/cursos/edit.blade.php
+index c20fae5..af8cad3 100644
+--- a/resources/views/formacion/cursos/edit.blade.php
++++ b/resources/views/formacion/cursos/edit.blade.php
+@@ -34,42 +34,8 @@
+         {{-- Los formularios HTML solo envían GET o POST: @method le dice a Laravel que es un PUT. --}}
+         @method('PUT')
+ 
+-        <div class="for-campos">
+-            {{-- old(): si la validación falla, el formulario vuelve con lo que se había escrito. --}}
+-            <label class="for-campo for-campo-ancho">Nombre
+-                <input name="nombre" maxlength="90" required value="{{ old('nombre', $curso->nombre) }}" @error('nombre') aria-invalid="true" @enderror>
+-                @error('nombre')<span class="erp-error">{{ $message }}</span>@enderror
+-            </label>
+-
+-            <label class="for-campo for-campo-ancho">Descripción
+-                <textarea name="descripcion" maxlength="180" rows="3" required @error('descripcion') aria-invalid="true" @enderror>{{ old('descripcion', $curso->descripcion) }}</textarea>
+-                @error('descripcion')<span class="erp-error">{{ $message }}</span>@enderror
+-            </label>
+-
+-            <label class="for-campo">Familia profesional
+-                <select name="familia_profesional_id" required @error('familia_profesional_id') aria-invalid="true" @enderror>
+-                    @foreach($familias as $opcion)
+-                        <option value="{{ $opcion->id }}" @selected((int) old('familia_profesional_id', $curso->familia_profesional_id) === $opcion->id)>{{ $opcion->nombre }}</option>
+-                    @endforeach
+-                </select>
+-                @error('familia_profesional_id')<span class="erp-error">{{ $message }}</span>@enderror
+-            </label>
+-
+-            <label class="for-campo">Nivel
+-                <select name="nivel_curso_id" required @error('nivel_curso_id') aria-invalid="true" @enderror>
+-                    @foreach($niveles as $opcion)
+-                        <option value="{{ $opcion->id }}" @selected((int) old('nivel_curso_id', $curso->nivel_curso_id) === $opcion->id)>{{ $opcion->codigo }}</option>
+-                    @endforeach
+-                </select>
+-                @error('nivel_curso_id')<span class="erp-error">{{ $message }}</span>@enderror
+-            </label>
+-
+-            <label class="for-campo">Horas
+-                <input type="number" name="horas" min="1" max="2000" step="1" required value="{{ old('horas', $curso->horas) }}"
+-                    @readonly($ediciones > 0) @error('horas') aria-invalid="true" @enderror>
+-                @error('horas')<span class="erp-error">{{ $message }}</span>@enderror
+-            </label>
+-        </div>
++        {{-- Los campos son los mismos que en el alta: están en _campos.blade.php. --}}
++        @include('formacion.cursos._campos')
+ 
+         <div class="for-acciones">
+             <x-erp.accion type="submit" variante="primary">Guardar cambios</x-erp.accion>
+diff --git a/resources/views/formacion/cursos/index.blade.php b/resources/views/formacion/cursos/index.blade.php
+index b8fe892..f36544b 100644
+--- a/resources/views/formacion/cursos/index.blade.php
++++ b/resources/views/formacion/cursos/index.blade.php
+@@ -9,20 +9,24 @@
+             <h1>Catálogo de cursos</h1>
+             <p>Cursos que se pueden ofrecer a los clientes, con su familia profesional, su nivel y sus horas.</p>
+         </div>
++        {{-- Solo quien puede dar de alta (CursoCatalogoPolicy::create) ve el botón. La ruta lo vuelve a comprobar. --}}
++        @can('create', App\Models\CursoCatalogo::class)
++            <x-erp.accion :href="route('formacion.cursos.create')" variante="primary">Nuevo curso</x-erp.accion>
++        @endcan
+     </header>
+ 
+     {{-- 'exito' llega con la redirección después de guardar (->with()). --}}
+     @if(session('exito'))
+         <x-erp.aviso tipo="success">{{ session('exito') }}</x-erp.aviso>
+     @endif
+-    {{-- $errors: un filtro no válido (FiltroCursosRequest) vuelve aquí con el mensaje. --}}
++    {{-- $errors: un filtro no válido (FiltroCursosRequest) o un borrado rechazado (BorrarCurso) vuelven aquí con el mensaje. --}}
+     @if($errors->any())
+         <x-erp.aviso tipo="error">{{ $errors->first() }}</x-erp.aviso>
+     @endif
+ 
+     <form class="erp-filtros erp-filtros-linea" action="{{ route('formacion.cursos.index') }}" method="GET">
+         <label>Buscar
+-            <input type="search" name="q" maxlength="100" value="{{ $busqueda }}" placeholder="Nombre o descripción">
++            <input type="search" name="q" maxlength="100" value="{{ $busqueda }}" placeholder="Código, nombre o descripción">
+         </label>
+         <label>Familia profesional
+             <select name="familia">
+@@ -32,6 +36,13 @@
+                 @endforeach
+             </select>
+         </label>
++        <label>Estado
++            <select name="activo">
++                <option value="">Todos</option>
++                <option value="1" @selected($activo === true)>Activos</option>
++                <option value="0" @selected($activo === false)>Inactivos</option>
++            </select>
++        </label>
+         <x-erp.accion type="submit" variante="primary">Buscar</x-erp.accion>
+         <x-erp.accion :href="route('formacion.cursos.index')">Limpiar</x-erp.accion>
+     </form>
+@@ -41,16 +52,23 @@
+             <caption class="for-oculto">Cursos ({{ $cursos->total() }})</caption>
+             <thead>
+                 <tr>
++                    <th scope="col">Código</th>
+                     <th scope="col">Curso</th>
+                     <th scope="col">Familia profesional</th>
+                     <th scope="col">Nivel</th>
+                     <th scope="col" class="erp-tabla-numero">Horas</th>
+                     <th scope="col" class="erp-tabla-numero">Ediciones</th>
++                    {{-- Columna de acciones solo para quien gestiona el catálogo: hoy, el administrador. --}}
++                    @can('create', App\Models\CursoCatalogo::class)
++                        <th scope="col"><span class="for-oculto">Acciones</span></th>
++                    @endcan
+                 </tr>
+             </thead>
+             <tbody>
+                 @forelse($cursos as $curso)
+-                    <tr>
++                    {{-- @class: añade la clase solo si se cumple la condición. Los inactivos salen en gris. --}}
++                    <tr @class(['for-inactivo' => ! $curso->activo])>
++                        <td>{{ $curso->codigo }}</td>
+                         <td>
+                             {{-- Solo quien puede editar (CursoCatalogoPolicy::update) ve el enlace. La ruta lo vuelve a comprobar. --}}
+                             @can('update', $curso)
+@@ -58,15 +76,35 @@
+                             @else
+                                 {{ $curso->nombre }}
+                             @endcan
++                            @unless($curso->activo)
++                                <x-erp.estado tono="neutral">Inactivo</x-erp.estado>
++                            @endunless
+                             <span class="for-nota">{{ $curso->descripcion }}</span>
+                         </td>
+                         <td>{{ $curso->familia_profesional?->nombre ?? '—' }}</td>
+                         <td>{{ $curso->nivel_curso?->codigo ?? '—' }}</td>
+                         <td class="erp-tabla-numero">{{ $curso->horas }}</td>
+                         <td class="erp-tabla-numero">{{ $curso->curso_edicions_count }}</td>
++                        @can('create', App\Models\CursoCatalogo::class)
++                            <td class="for-celda-accion">
++                                {{-- Se ofrece en todos los cursos. Si el curso se ha usado, el servicio (BorrarCurso)
++                                     no lo borra y la lista vuelve con el motivo: ediciones, itinerarios o ambos. --}}
++                                @can('delete', $curso)
++                                    {{-- data-erp-confirmar: el ERP pide confirmación antes de enviar (public/js/erp-confirmar.js, ya existente). --}}
++                                    <form method="POST" action="{{ route('formacion.cursos.destroy', $curso) }}"
++                                          data-erp-confirmar="¿Borrar el curso «{{ $curso->nombre }}»? No se puede deshacer.">
++                                        @csrf
++                                        {{-- Los formularios HTML solo envían GET o POST: @method le dice a Laravel que es un DELETE. --}}
++                                        @method('DELETE')
++                                        <x-erp.accion type="submit" variante="danger">Borrar</x-erp.accion>
++                                    </form>
++                                @endcan
++                            </td>
++                        @endcan
+                     </tr>
+                 @empty
+-                    <x-erp.vacio :columnas="5">No hay cursos con estos filtros.</x-erp.vacio>
++                    {{-- 8 columnas como máximo; colspan mayor que las reales no rompe la tabla. --}}
++                    <x-erp.vacio :columnas="8">No hay cursos con estos filtros.</x-erp.vacio>
+                 @endforelse
+             </tbody>
+         </x-erp.tabla>
+diff --git a/resources/views/layouts/erp.blade.php b/resources/views/layouts/erp.blade.php
+index 270609d..856ba58 100644
+--- a/resources/views/layouts/erp.blade.php
++++ b/resources/views/layouts/erp.blade.php
+@@ -507,12 +507,19 @@ $configuracionERP = config('erp', []);
+                 @endforeach
+ 
+                 @if($mostrarCursos)
+-                    <a href="{{ route('formacion.cursos.index') }}"
+-                        data-erp-buscar="formación cursos catálogo"
+-                       class="{{ request()->routeIs('formacion.cursos.*') ? 'active' : '' }}"
+-                       @if(request()->routeIs('formacion.cursos.*')) aria-current="page" @endif>
+-                        Catálogo de cursos
+-                    </a>
++                    {{-- Formación: submenú plegable al final de Gestión comercial. Abierto en sus pantallas.
++                         Sin data-nav-group: el script del menú no lo toca (solo recuerda los grupos principales). --}}
++                    <details class="nav-group" @if(request()->routeIs('formacion.*')) open @endif>
++                        <summary><span>🎓</span> Formación</summary>
++                        <div class="nav-submenu" style="padding-left:12px">
++                            <a href="{{ route('formacion.cursos.index') }}"
++                                data-erp-buscar="formación cursos catálogo"
++                               class="{{ request()->routeIs('formacion.cursos.*') ? 'active' : '' }}"
++                               @if(request()->routeIs('formacion.cursos.*')) aria-current="page" @endif>
++                                Catálogo de cursos
++                            </a>
++                        </div>
++                    </details>
+                 @endif
+ 
+                 {{-- Compras comparte los permisos de Logística y no es una tabla del CRUD genérico. --}}
+diff --git a/routes/formacion.php b/routes/formacion.php
+index cf89f68..b858b3a 100644
+--- a/routes/formacion.php
++++ b/routes/formacion.php
+@@ -19,8 +19,15 @@ Route::middleware(['auth', 'usuario.activo'])
+     ->group(function () {
+         Route::get('/', [CursoCatalogoController::class, 'index'])
+             ->can('viewAny', CursoCatalogo::class)->name('index');
++        // Sin {curso}: la Policy recibe la clase (CursoCatalogo::class), no un curso concreto.
++        Route::get('/crear', [CursoCatalogoController::class, 'create'])
++            ->can('create', CursoCatalogo::class)->name('create');
++        Route::post('/', [CursoCatalogoController::class, 'store'])
++            ->can('create', CursoCatalogo::class)->name('store');
+         Route::get('/{curso}/editar', [CursoCatalogoController::class, 'edit'])
+             ->whereNumber('curso')->can('update', 'curso')->name('edit');
+         Route::put('/{curso}', [CursoCatalogoController::class, 'update'])
+             ->whereNumber('curso')->can('update', 'curso')->name('update');
++        Route::delete('/{curso}', [CursoCatalogoController::class, 'destroy'])
++            ->whereNumber('curso')->can('delete', 'curso')->name('destroy');
+     });
+diff --git a/tests/Feature/CatalogoCursosTest.php b/tests/Feature/CatalogoCursosTest.php
+index 2a683c6..335c61d 100644
+--- a/tests/Feature/CatalogoCursosTest.php
++++ b/tests/Feature/CatalogoCursosTest.php
+@@ -2,16 +2,24 @@
+ 
+ namespace Tests\Feature;
+ 
++use App\Models\CursoCatalogo;
++use App\Models\CursoServicio;
++use App\Models\ItinerarioCatalogo;
+ use App\Models\PermisoAcceso;
+ use App\Models\Persona;
+ use App\Models\RolAcceso;
++use App\Models\Servicio;
+ use App\Models\Usuario;
++use App\Services\Formacion\CrearCurso;
++use Database\Seeders\FormacionDatosPruebaSeeder;
+ use Illuminate\Foundation\Testing\RefreshDatabase;
+ use Illuminate\Support\Facades\DB;
++use Illuminate\Validation\ValidationException;
+ use Tests\TestCase;
+ 
+ /**
+- * Catálogo de cursos: el comercial (con permiso para ver propuestas) ve, el administrador ve y edita.
++ * Catálogo de cursos: el comercial (con permiso para ver propuestas) ve; el administrador ve, da de alta,
++ * edita (también activa y desactiva) y borra los cursos que no se han usado (#205).
+  * Los catálogos (familias, niveles, estados) los carga la migración: no hace falta ningún seeder.
+  */
+ class CatalogoCursosTest extends TestCase
+@@ -22,6 +30,9 @@ class CatalogoCursosTest extends TestCase
+ 
+     private const ADMINISTRACION = 3; // familia_profesional: ADG
+ 
++    /** Para que cada curso de prueba tenga un código distinto (T-1, T-2...): es obligatorio y único. */
++    private int $ultimoCodigo = 0;
++
+     /**
+      * Inicia sesión con un usuario real del rol indicado (los roles los crean las migraciones).
+      * $modulos: los permisos "ver" que el rol tiene en la base de datos (lo que se marca en Roles y permisos).
+@@ -50,6 +61,7 @@ class CatalogoCursosTest extends TestCase
+     private function curso(string $nombre, array $datos = []): int
+     {
+         return DB::table('curso_catalogo')->insertGetId($datos + [
++            'codigo' => 'T-'.(++$this->ultimoCodigo),
+             'familia_profesional_id' => self::INFORMATICA,
+             'nivel_curso_id' => 2,
+             'nombre' => $nombre,
+@@ -73,6 +85,8 @@ class CatalogoCursosTest extends TestCase
+         $curso = DB::table('curso_catalogo')->find($cursoId);
+ 
+         return $cambios + [
++            'codigo' => $curso->codigo,
++            'activo' => (string) (int) $curso->activo,
+             'nombre' => $curso->nombre,
+             'descripcion' => $curso->descripcion,
+             'horas' => $curso->horas,
+@@ -270,4 +284,286 @@ class CatalogoCursosTest extends TestCase
+         $this->get(route('formacion.cursos.index', ['familia' => self::INFORMATICA, 'page' => 2]))->assertOk()
+             ->assertSee('Curso 21')->assertDontSee('Curso 20')->assertDontSee('Otro curso que no encaja');
+     }
++
++    private function itinerario(int ...$cursos): void
++    {
++        $itinerario = ItinerarioCatalogo::create(['familia_profesional_id' => self::INFORMATICA, 'nivel_curso_id' => 2,
++            'codigo' => 'IT-'.(++$this->ultimoCodigo), 'nombre' => 'Itinerario '.$this->ultimoCodigo, 'descripcion' => 'Prueba']);
++        $itinerario->curso_catalogos()->attach($cursos);
++    }
++
++    /** Lo que envía el formulario "Nuevo curso" bien rellenado; cada test cambia lo suyo. */
++    private function alta(array $cambios = []): array
++    {
++        return $cambios + [
++            'codigo' => 'IFC-EXC-01',
++            'activo' => '1',
++            'nombre' => 'Excel avanzado',
++            'descripcion' => 'Tablas dinámicas y macros',
++            'horas' => 20,
++            'familia_profesional_id' => self::INFORMATICA,
++            'nivel_curso_id' => 2,
++        ];
++    }
++
++    // --- Alta (#205) ---
++
++    public function test_el_administrador_da_de_alta_un_curso(): void
++    {
++        $this->entrarComo('administrador');
++
++        $this->get(route('formacion.cursos.index'))->assertOk()->assertSee(route('formacion.cursos.create'));
++        // La casilla "Activo" sale marcada: un curso nuevo está activo salvo que se diga lo contrario.
++        $this->get(route('formacion.cursos.create'))->assertOk()
++            ->assertSee('<input type="hidden" name="activo" value="0">', false)
++            ->assertSee('<input type="checkbox" name="activo" value="1" checked>', false);
++
++        $this->post(route('formacion.cursos.store'), $this->alta())
++            ->assertRedirect(route('formacion.cursos.index'))
++            ->assertSessionHas('exito', 'Curso «Excel avanzado» dado de alta.');
++
++        $this->assertDatabaseHas('curso_catalogo', ['codigo' => 'IFC-EXC-01', 'nombre' => 'Excel avanzado', 'activo' => true,
++            'horas' => 20, 'familia_profesional_id' => self::INFORMATICA, 'nivel_curso_id' => 2]);
++    }
++
++    public function test_se_puede_dar_de_alta_un_curso_ya_inactivo(): void
++    {
++        $this->entrarComo('administrador');
++
++        // La casilla sin marcar no se envía: solo llega el campo oculto con 0.
++        $this->post(route('formacion.cursos.store'), $this->alta(['activo' => '0']))->assertSessionHasNoErrors();
++
++        $this->assertDatabaseHas('curso_catalogo', ['codigo' => 'IFC-EXC-01', 'activo' => false]);
++    }
++
++    public function test_el_alta_valida_los_datos_y_lo_explica_en_castellano(): void
++    {
++        $this->curso('Word básico', ['codigo' => 'IFC-WRD-01']);
++        $this->entrarComo('administrador');
++
++        $this->from(route('formacion.cursos.create'))
++            ->post(route('formacion.cursos.store'), $this->alta(['codigo' => '', 'descripcion' => '']))
++            ->assertRedirect(route('formacion.cursos.create'))
++            ->assertSessionHasErrors(['codigo' => 'Falta el código.', 'descripcion' => 'Falta la descripción.']);
++
++        $this->post(route('formacion.cursos.store'), $this->alta(['codigo' => str_repeat('X', 21)]))
++            ->assertSessionHasErrors(['codigo' => 'El código admite como máximo 20 caracteres.']);
++
++        $this->post(route('formacion.cursos.store'), $this->alta(['codigo' => 'IFC-WRD-01', 'nombre' => 'Word básico']))
++            ->assertSessionHasErrors(['codigo' => 'Ya existe un curso con ese código.', 'nombre' => 'Ya existe un curso con ese nombre.']);
++
++        $sinActivo = $this->alta();
++        unset($sinActivo['activo']);
++        $this->post(route('formacion.cursos.store'), $sinActivo)
++            ->assertSessionHasErrors(['activo' => 'Indica si el curso está activo.']);
++
++        $this->assertSame(1, DB::table('curso_catalogo')->count());
++    }
++
++    public function test_un_codigo_repetido_que_se_cuela_lo_frena_la_base_de_datos(): void
++    {
++        // Simula dos altas a la vez: la segunda ya ha pasado el FormRequest, así que se llama al servicio directamente.
++        $this->curso('Word básico', ['codigo' => 'IFC-EXC-01']);
++
++        try {
++            app(CrearCurso::class)->crear($this->alta(['nombre' => 'Otro nombre']));
++            $this->fail('Debía rechazar el código repetido.');
++        } catch (ValidationException $e) {
++            $this->assertSame(['codigo' => ['Ya existe un curso con ese código.']], $e->errors());
++        }
++        $this->assertSame(1, DB::table('curso_catalogo')->count());
++    }
++
++    public function test_solo_el_administrador_da_de_alta(): void
++    {
++        $this->entrarComo('comercial', ['propuestas']);
++
++        $this->get(route('formacion.cursos.index'))->assertOk()->assertDontSee(route('formacion.cursos.create'));
++        $this->get(route('formacion.cursos.create'))->assertForbidden();
++        $this->post(route('formacion.cursos.store'), $this->alta())->assertForbidden();
++
++        $this->assertSame(0, DB::table('curso_catalogo')->count());
++    }
++
++    // --- Activar y desactivar (#205): es editar el curso ---
++
++    public function test_un_curso_esta_activo_por_defecto(): void
++    {
++        // Como los cursos que ya existían al aplicar la migración: sin decir nada, quedan activos.
++        $id = $this->curso('Excel avanzado');
++
++        $this->assertTrue(CursoCatalogo::findOrFail($id)->activo);
++    }
++
++    public function test_el_administrador_desactiva_y_reactiva_un_curso(): void
++    {
++        $id = $this->curso('Excel avanzado');
++        $this->entrarComo('administrador');
++
++        $this->put(route('formacion.cursos.update', $id), $this->formulario($id, ['activo' => '0']))->assertSessionHasNoErrors();
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id, 'activo' => false]);
++        // La etiqueta exacta: la palabra suelta también está en el filtro ("Inactivos").
++        $this->get(route('formacion.cursos.index'))->assertSee('data-erp-tone="neutral">Inactivo</span>', false);
++        $this->get(route('formacion.cursos.edit', $id))
++            ->assertSee('<input type="checkbox" name="activo" value="1" >', false);
++
++        $this->put(route('formacion.cursos.update', $id), $this->formulario($id, ['activo' => '1']))->assertSessionHasNoErrors();
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id, 'activo' => true]);
++        $this->get(route('formacion.cursos.index'))->assertDontSee('data-erp-tone="neutral">Inactivo</span>', false);
++    }
++
++    public function test_editar_cambia_el_codigo_pero_no_admite_uno_repetido(): void
++    {
++        $id = $this->curso('Excel avanzado', ['codigo' => 'CUR-00001']);
++        $this->curso('Word básico', ['codigo' => 'IFC-WRD-01']);
++        $this->entrarComo('administrador');
++
++        $this->put(route('formacion.cursos.update', $id), $this->formulario($id, ['codigo' => 'IFC-WRD-01']))
++            ->assertSessionHasErrors(['codigo' => 'Ya existe un curso con ese código.']);
++
++        $this->put(route('formacion.cursos.update', $id), $this->formulario($id, ['codigo' => 'IFC-EXC-01']))
++            ->assertSessionHasNoErrors();
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id, 'codigo' => 'IFC-EXC-01']);
++    }
++
++    public function test_un_curso_inactivo_no_admite_ediciones_nuevas(): void
++    {
++        // Aún no hay pantalla de ediciones: se prueba lo que usará su servicio cuando exista.
++        $activo = $this->curso('Excel avanzado');
++        $inactivo = $this->curso('Word básico', ['activo' => false]);
++
++        $this->assertTrue(CursoCatalogo::findOrFail($activo)->admiteEdicionesNuevas());
++        $this->assertFalse(CursoCatalogo::findOrFail($inactivo)->admiteEdicionesNuevas());
++        $this->assertSame([$activo], CursoCatalogo::query()->activos()->pluck('id')->all());
++    }
++
++    // --- Borrar (#205): solo si no se ha usado ---
++
++    public function test_borra_un_curso_sin_usar_y_su_plantilla_de_servicios(): void
++    {
++        $id = $this->curso('Excel avanzado');
++        $otro = $this->curso('Word básico');
++        $docencia = Servicio::create(['unidad_servicio_id' => 1, 'nombre' => 'Docencia', 'descripcion' => 'Prueba', 'propio' => true]);
++        CursoServicio::create(['curso_catalogo_id' => $id, 'servicio_id' => $docencia->id, 'orden' => 1]);
++        CursoServicio::create(['curso_catalogo_id' => $otro, 'servicio_id' => $docencia->id, 'orden' => 1]);
++        $this->entrarComo('administrador');
++
++        $this->delete(route('formacion.cursos.destroy', $id))
++            ->assertRedirect(route('formacion.cursos.index'))
++            ->assertSessionHas('exito', 'Curso «Excel avanzado» borrado.');
++
++        $this->assertDatabaseMissing('curso_catalogo', ['id' => $id]);
++        $this->assertDatabaseMissing('curso_servicio', ['curso_catalogo_id' => $id]);
++        // La plantilla de los demás cursos no se toca.
++        $this->assertDatabaseHas('curso_servicio', ['curso_catalogo_id' => $otro]);
++    }
++
++    public function test_no_borra_un_curso_con_ediciones(): void
++    {
++        $id = $this->curso('Excel avanzado');
++        $this->edicion($id);
++        $this->edicion($id);
++        $this->entrarComo('administrador');
++
++        $this->from(route('formacion.cursos.index'))->delete(route('formacion.cursos.destroy', $id))
++            ->assertRedirect(route('formacion.cursos.index'))
++            ->assertSessionHasErrors(['curso' => 'No se puede borrar «Excel avanzado»: tiene 2 ediciones. Si no quieres que se use más, desactívalo.']);
++
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id]);
++    }
++
++    public function test_no_borra_un_curso_que_forma_parte_de_un_itinerario(): void
++    {
++        $id = $this->curso('Excel avanzado');
++        $this->itinerario($id);
++        $this->entrarComo('administrador');
++
++        $this->delete(route('formacion.cursos.destroy', $id))
++            ->assertSessionHasErrors(['curso' => 'No se puede borrar «Excel avanzado»: forma parte de 1 itinerario. Si no quieres que se use más, desactívalo.']);
++
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id]);
++    }
++
++    public function test_si_tiene_ediciones_e_itinerarios_da_los_dos_motivos(): void
++    {
++        $id = $this->curso('Excel avanzado');
++        $this->edicion($id);
++        $this->itinerario($id);
++        $this->itinerario($id);
++        $this->entrarComo('administrador');
++
++        $this->delete(route('formacion.cursos.destroy', $id))
++            ->assertSessionHasErrors(['curso' => 'No se puede borrar «Excel avanzado»: tiene 1 edición y forma parte de 2 itinerarios. Si no quieres que se use más, desactívalo.']);
++
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id]);
++    }
++
++    public function test_solo_el_administrador_borra(): void
++    {
++        $id = $this->curso('Excel avanzado');
++        $this->entrarComo('comercial', ['propuestas']);
++
++        $this->get(route('formacion.cursos.index'))->assertOk()->assertDontSee('Borrar');
++        $this->delete(route('formacion.cursos.destroy', $id))->assertForbidden();
++
++        $this->assertDatabaseHas('curso_catalogo', ['id' => $id]);
++    }
++
++    // --- Listado (#205): código, estado y filtro ---
++
++    public function test_busca_tambien_por_codigo(): void
++    {
++        $this->curso('Excel avanzado', ['codigo' => 'IFC-EXC-01']);
++        $this->curso('Contabilidad básica', ['codigo' => 'ADG-CON-01']);
++        $this->entrarComo('comercial', ['propuestas']);
++
++        $this->get(route('formacion.cursos.index', ['q' => 'exc-01']))->assertOk()
++            ->assertSee('IFC-EXC-01')->assertSee('Excel avanzado')->assertDontSee('Contabilidad básica');
++    }
++
++    public function test_filtra_activos_inactivos_o_todos(): void
++    {
++        $this->curso('Excel avanzado');
++        $this->curso('Word básico', ['activo' => false]);
++        $this->entrarComo('comercial', ['propuestas']);
++
++        $this->get(route('formacion.cursos.index'))->assertOk()
++            ->assertSee('Excel avanzado')->assertSee('Word básico');
++        $this->get(route('formacion.cursos.index', ['activo' => '1']))->assertOk()
++            ->assertSee('Excel avanzado')->assertDontSee('Word básico');
++        // "0" es falsy en PHP: este caso comprueba que no se pierde por el camino.
++        $this->get(route('formacion.cursos.index', ['activo' => '0']))->assertOk()
++            ->assertSee('Word básico')->assertDontSee('Excel avanzado');
++
++        $this->get(route('formacion.cursos.index', ['activo' => 'quizas']))
++            ->assertSessionHasErrors(['activo' => 'Elige activos, inactivos o todos.']);
++    }
++
++    public function test_el_menu_agrupa_el_catalogo_en_formacion(): void
++    {
++        $this->entrarComo('comercial', ['propuestas']);
++
++        // En otra pantalla, el submenú Formación sale cerrado; en la del catálogo, abierto.
++        $this->get(route('inicio'))->assertOk()
++            ->assertSee('<details class="nav-group" >', false)
++            ->assertSee('<summary><span>🎓</span> Formación</summary>', false);
++        $this->get(route('formacion.cursos.index'))->assertOk()
++            ->assertSee('<details class="nav-group"  open >', false);
++    }
++
++    // --- Datos de prueba (seeder, #205) ---
++
++    public function test_el_seeder_de_prueba_crea_100_cursos_y_100_ediciones_sin_duplicar(): void
++    {
++        // En la base de datos de los tests (SQLite en memoria), nunca en la local.
++        $this->seed(FormacionDatosPruebaSeeder::class);
++        $this->seed(FormacionDatosPruebaSeeder::class); // la segunda vez no añade nada
++
++        $this->assertSame(100, DB::table('curso_catalogo')->where('codigo', 'like', 'CUR-T%')->count());
++        $this->assertSame(100, DB::table('curso_edicion')->count());
++        $this->assertSame(20, DB::table('curso_edicion')->distinct()->count('curso_catalogo_id'));
++        $this->assertSame(10, DB::table('curso_catalogo')->where('activo', false)->count());
++        // Las fechas tienen sentido: ninguna edición acaba antes de empezar.
++        $this->assertSame(0, DB::table('curso_edicion')->whereColumn('fecha_fin', '<', 'fecha_inicio')->count());
++    }
+ }
+diff --git a/tests/Feature/FormacionEsquemaIssue131Test.php b/tests/Feature/FormacionEsquemaIssue131Test.php
+index b420100..e494768 100644
+--- a/tests/Feature/FormacionEsquemaIssue131Test.php
++++ b/tests/Feature/FormacionEsquemaIssue131Test.php
+@@ -43,6 +43,7 @@ class FormacionEsquemaIssue131Test extends TestCase
+             'password' => 'x',
+         ]);
+         $curso = DB::table('curso_catalogo')->insertGetId([
++            'codigo' => 'PRL-B',
+             'familia_profesional_id' => 21,
+             'nivel_curso_id' => 1,
+             'nombre' => 'PRL básico',
+@@ -214,8 +215,8 @@ class FormacionEsquemaIssue131Test extends TestCase
+ 
+     public function test_un_itinerario_agrupa_varios_cursos(): void
+     {
+-        $prl = CursoCatalogo::create(['familia_profesional_id' => 21, 'nivel_curso_id' => 1, 'nombre' => 'PRL básico', 'descripcion' => 'Prueba', 'horas' => 20]);
+-        $avanzado = CursoCatalogo::create(['familia_profesional_id' => 21, 'nivel_curso_id' => 2, 'nombre' => 'PRL avanzado', 'descripcion' => 'Prueba', 'horas' => 40]);
++        $prl = CursoCatalogo::create(['codigo' => 'PRL-B', 'familia_profesional_id' => 21, 'nivel_curso_id' => 1, 'nombre' => 'PRL básico', 'descripcion' => 'Prueba', 'horas' => 20]);
++        $avanzado = CursoCatalogo::create(['codigo' => 'PRL-A', 'familia_profesional_id' => 21, 'nivel_curso_id' => 2, 'nombre' => 'PRL avanzado', 'descripcion' => 'Prueba', 'horas' => 40]);
+         $itinerario = ItinerarioCatalogo::create(['familia_profesional_id' => 21, 'nivel_curso_id' => 2, 'codigo' => 'PRL', 'nombre' => 'Itinerario PRL', 'descripcion' => 'Prueba']);
+ 
+         $itinerario->curso_catalogos()->attach([$prl->id, $avanzado->id]);
+@@ -226,7 +227,7 @@ class FormacionEsquemaIssue131Test extends TestCase
+ 
+     public function test_un_curso_tiene_su_plantilla_de_servicios(): void
+     {
+-        $curso = CursoCatalogo::create(['familia_profesional_id' => 99, 'nivel_curso_id' => 99, 'nombre' => 'Impresión 3D', 'descripcion' => 'Prueba', 'horas' => 50]);
++        $curso = CursoCatalogo::create(['codigo' => 'IMP3D', 'familia_profesional_id' => 99, 'nivel_curso_id' => 99, 'nombre' => 'Impresión 3D', 'descripcion' => 'Prueba', 'horas' => 50]);
+         $docencia = Servicio::create(['unidad_servicio_id' => 1, 'nombre' => 'Docencia', 'descripcion' => 'Prueba', 'propio' => true]);
+         $impresora = Servicio::create(['unidad_servicio_id' => 7, 'nombre' => 'Impresora 3D', 'descripcion' => 'Prueba', 'propio' => true]);
+ 

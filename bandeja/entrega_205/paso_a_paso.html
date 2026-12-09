@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issue #205: alta, borrado, código y activo, paso a paso</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+
+<header class="cabecera">
+  <span class="etiqueta">🎓 Formación · Issue #205</span>
+  <h1>Alta, borrado, código y activo del catálogo, paso a paso</h1>
+  <p class="subtitulo">Comandos para PowerShell en Windows, en orden. Unos 30-40 minutos, con calma.
+  La explicación de cada pieza está en <a href="explicacion.html">explicacion.html</a>. Hoy, la guía; mañana, con OpenCode, la explicación (<a href="explicacion.html#opencode">sección 14</a>).</p>
+</header>
+
+<div class="aviso info">
+  <span class="tit">💡 Qué vas a hacer, en una frase</span>
+  <p>Crear una rama nueva desde <code>main</code>, copiar 21 ficheros, aplicar <strong>una migración nueva</strong>, probar y abrir un PR. Es tu plan de la issue #205, implementado y probado el 9 de diciembre sobre <code>main</code> <code>68bd371</code>.</p>
+</div>
+
+<nav class="indice">
+  <h2>📋 Pasos</h2>
+  <ol>
+    <li><a href="#p1">Antes de empezar</a></li>
+    <li><a href="#p2">Rama nueva desde main</a></li>
+    <li><a href="#p3">Copiar los ficheros</a></li>
+    <li><a href="#p4">La migración: aplicar, deshacer, aplicar</a></li>
+    <li><a href="#p5">Pasar los tests</a></li>
+    <li><a href="#p6">Revisar el formato</a></li>
+    <li><a href="#p7">Datos de prueba (opcional)</a></li>
+    <li><a href="#p8">Verlo en el navegador</a></li>
+    <li><a href="#p9">Commit y push</a></li>
+    <li><a href="#p10">El PR en GitHub</a></li>
+    <li><a href="#p11">Si algo falla</a></li>
+  </ol>
+</nav>
+
+<div class="aviso ojo">
+  <span class="tit">⚠️ Las reglas de siempre</span>
+  <ul>
+    <li><strong>Nunca</strong> <code>git push --force</code> ni <code>git add .</code></li>
+    <li><strong>Nunca</strong> <code>migrate:fresh</code>, <code>migrate:refresh</code> ni <code>db:wipe</code>: tu base de datos tiene datos.</li>
+    <li>Pint <strong>solo</strong> sobre tus ficheros (paso 6). Nunca sobre <code>layouts/erp.blade.php</code>: es de todos.</li>
+    <li>Si algo no sale como dice la guía, <strong>para y pregunta</strong>.</li>
+  </ul>
+</div>
+
+<!-- 1 -->
+<section class="paso" id="p1">
+  <h2><span class="numero">1</span> Antes de empezar</h2>
+  <ul class="check">
+    <li>Tu copia no tiene cambios sin guardar: <code>git status</code> dice <code>nothing to commit, working tree clean</code>. (Tu <code>AGENTS.md</code> no sale: está en <code>.git/info/exclude</code>.)</li>
+    <li>Laragon (MySQL) está arrancado.</li>
+    <li>Tienes la carpeta <code>entrega_205</code> descomprimida en algún sitio que no sea dentro del repositorio.</li>
+  </ul>
+<pre><code><span class="titulo">PowerShell</span>$ERP = "C:\ruta\a\tu\ERP_consultoria"      <span class="com"># la carpeta del repositorio</span>
+$ENTREGA = "C:\ruta\a\entrega_205"        <span class="com"># la carpeta que te he pasado</span>
+cd $ERP
+git status</code></pre>
+</section>
+
+<!-- 2 -->
+<section class="paso" id="p2">
+  <h2><span class="numero">2</span> Rama nueva desde main</h2>
+<pre><code>git switch main
+git pull
+php artisan migrate
+git switch -c feature/issue-205-catalogo-alta-baja</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>En <code>git pull</code>, que <code>main</code> llega al menos a <code>68bd371</code> (el merge del #217 de Javier). En <code>migrate</code>: <code>Nothing to migrate</code> o las migraciones nuevas de Javier con <code>DONE</code> (por ejemplo <code>2026_12_09_130000_anadir_metadatos_lineas_economicas_propuesta</code>). Al final: <code>Switched to a new branch 'feature/issue-205-catalogo-alta-baja'</code>.</p>
+  </div>
+  <div class="aviso info"><span class="tit">💡 ¿Por qué migrar antes de crear la rama?</span>
+    <p>Así, en el paso 4, la única migración pendiente será la tuya. Si algo falla, sabrás que es tuya y no de otro.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="paso" id="p3">
+  <h2><span class="numero">3</span> Copiar los ficheros</h2>
+<pre><code>Copy-Item -Path "$ENTREGA\codigo\*" -Destination $ERP -Recurse -Force
+git status --short --untracked-files=all</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver exactamente esto: 14 cambiados (<code>M</code>) y 7 nuevos (<code>??</code>)</span>
+<pre><code> M app/Http/Controllers/Formacion/CursoCatalogoController.php
+ M app/Http/Requests/Formacion/ActualizarCursoRequest.php
+ M app/Http/Requests/Formacion/FiltroCursosRequest.php
+ M app/Models/CursoCatalogo.php
+ M app/Policies/CursoCatalogoPolicy.php
+ M app/Services/Formacion/ActualizarCurso.php
+ M app/Services/Formacion/ConsultaCursos.php
+ M public/css/formacion.css
+ M resources/views/formacion/cursos/edit.blade.php
+ M resources/views/formacion/cursos/index.blade.php
+ M resources/views/layouts/erp.blade.php
+ M routes/formacion.php
+ M tests/Feature/CatalogoCursosTest.php
+ M tests/Feature/FormacionEsquemaIssue131Test.php
+?? app/Http/Requests/Formacion/GuardarCursoRequest.php
+?? app/Services/Formacion/BorrarCurso.php
+?? app/Services/Formacion/CrearCurso.php
+?? database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php
+?? database/seeders/FormacionDatosPruebaSeeder.php
+?? resources/views/formacion/cursos/_campos.blade.php
+?? resources/views/formacion/cursos/create.blade.php</code></pre>
+  </div>
+  <div class="aviso ojo"><span class="tit">⚠️ El fichero compartido: <code>layouts/erp.blade.php</code></span>
+    <p>Se copia <strong>entero</strong>. Si <code>main</code> lo ha cambiado después del 9 de diciembre, borrarías esos cambios de Javier. Compruébalo:</p>
+<pre><code>git diff --stat resources/views/layouts/erp.blade.php</code></pre>
+    <p>Debe decir <code>resources/views/layouts/erp.blade.php | 19 +++++++++++++------</code> (13 líneas añadidas y 6 quitadas). Si sale otra cifra, <strong>no sigas</strong>: deshaz todo y usa el plan B de la <a href="#p11">sección 11</a> (el parche).</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="paso" id="p4">
+  <h2><span class="numero">4</span> La migración: aplicar, deshacer, aplicar</h2>
+  <p>Tu plan pedía comprobar que la migración se aplica <strong>y</strong> se deshace. Hazlo ahora, antes de meter datos de prueba:</p>
+<pre><code>php artisan migrate
+php artisan migrate:rollback --step=1
+php artisan migrate</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <ol>
+      <li><code>2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table ... DONE</code></li>
+      <li>La misma con <code>DONE</code> bajo <code>Rolling back migrations</code>. <strong>Solo esa</strong>: si sale otra, para y pregunta.</li>
+      <li>Otra vez <code>DONE</code>.</li>
+    </ol>
+  </div>
+  <p>Mírala en HeidiSQL (tu base de datos → <code>curso_catalogo</code> → Datos):</p>
+  <ul class="check">
+    <li>Hay dos columnas nuevas: <code>codigo</code> (después de <code>id</code>) y <code>activo</code> (después de <code>horas</code>).</li>
+    <li>Los cursos que ya tenías tienen código provisional <code>CUR-00001</code>, <code>CUR-00002</code>… (el número es su id) y <code>activo = 1</code>.</li>
+  </ul>
+  <div class="aviso info"><span class="tit">💡 ¿Por qué no <code>2026_12_09_130000</code>, como decía el plan?</span>
+    <p>Porque Javier ya tiene en <code>main</code> una migración con esa misma fecha y hora (<code>2026_12_09_130000_anadir_metadatos_lineas_economicas_propuesta</code>). Lo explica la <a href="explicacion.html#migracion">sección 3</a> de la explicación.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="paso" id="p5">
+  <h2><span class="numero">5</span> Pasar los tests</h2>
+<pre><code>php artisan test --filter=CatalogoCursosTest
+php artisan test --filter=FormacionEsquemaIssue131Test
+php artisan test</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p><code>CatalogoCursosTest</code>: <strong>33</strong> tests en verde (15 de antes + 18 nuevos). <code>FormacionEsquemaIssue131Test</code>: <strong>8</strong> en verde. La suite completa, <strong>0 failed</strong> en la última línea (el 9 de diciembre: <code>903 passed, 1 skipped</code>).</p>
+  </div>
+  <div class="aviso info"><span class="tit">💡 ¿Por qué cambia <code>FormacionEsquemaIssue131Test</code>?</span>
+    <p>Es tuyo (del #192) y creaba cursos sin código. Ahora el código es obligatorio, así que esos 4 cursos de prueba llevan uno. El plan no lo había previsto: sin este cambio, la suite falla.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="paso" id="p6">
+  <h2><span class="numero">6</span> Revisar el formato (Pint)</h2>
+<pre><code>vendor\bin\pint --test app/Http/Controllers/Formacion app/Http/Requests/Formacion app/Services/Formacion app/Policies/CursoCatalogoPolicy.php app/Models/CursoCatalogo.php routes/formacion.php database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php database/seeders/FormacionDatosPruebaSeeder.php tests/Feature/CatalogoCursosTest.php tests/Feature/FormacionEsquemaIssue131Test.php</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><code>"result":"passed"</code>.</div>
+</section>
+
+<!-- 7 -->
+<section class="paso" id="p7">
+  <h2><span class="numero">7</span> Datos de prueba (opcional, solo en tu base de datos local)</h2>
+  <p>El seeder mete 100 cursos (<code>CUR-T0001</code> … <code>CUR-T0100</code>) y 100 ediciones (5 en cada uno de los 20 primeros). Uno de cada 10 cursos queda inactivo. Si lo ejecutas dos veces, no duplica nada.</p>
+<pre><code>php artisan db:seed --class=FormacionDatosPruebaSeeder</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span><p><code>INFO  Seeding database.</code> y nada en rojo.</p></div>
+  <div class="aviso ojo"><span class="tit">⚠️ Orden</span>
+    <p>Hazlo <strong>después</strong> del paso 4. Si deshaces la migración con estos datos dentro y la vuelves a aplicar, sus códigos <code>CUR-T…</code> se pierden y pasan a <code>CUR-00…</code> (la columna se borra con <code>down()</code> y se rellena otra vez).</p>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="paso" id="p8">
+  <h2><span class="numero">8</span> Verlo en el navegador</h2>
+  <p>Entra con tu usuario <strong>administrador</strong>. En el menú: <strong>Gestión comercial → 🎓 Formación → Catálogo de cursos</strong>.</p>
+  <ul class="check">
+    <li>El submenú <strong>Formación</strong> se pliega y despliega. Estando en el catálogo, sale abierto.</li>
+    <li>La lista tiene la columna <strong>Código</strong>. Los inactivos salen en gris con la etiqueta <strong>Inactivo</strong>.</li>
+    <li><strong>Estado → Inactivos</strong> deja solo los inactivos; <strong>Activos</strong>, el resto; <strong>Todos</strong>, todos.</li>
+    <li>Buscar <code>T0007</code> deja un solo curso (busca también por código).</li>
+    <li><strong>Nuevo curso</strong>: la casilla «Activo» sale marcada. Envíalo vacío: vuelve con «Falta el código.», «Falta el nombre.»… en rojo.</li>
+    <li>Da de alta uno con el código de otro: «Ya existe un curso con ese código.».</li>
+    <li>Da de alta uno bien: vuelve a la lista con «Curso «…» dado de alta.» en verde.</li>
+    <li>Edita un curso, desmarca «Activo» y guarda: sale como inactivo. Vuelve a marcarlo: activo otra vez.</li>
+    <li><strong>Borrar</strong> el curso que acabas de crear: el ERP pide confirmación; al aceptar, «Curso «…» borrado.».</li>
+    <li><strong>Borrar</strong> <code>CUR-T0001</code> (tiene ediciones): no se borra y sale «No se puede borrar «…»: tiene 5 ediciones. Si no quieres que se use más, desactívalo.».</li>
+  </ul>
+  <div class="aviso info"><span class="tit">💡 Lo que ve un comercial</span>
+    <p>Con un usuario <code>comercial</code> con permiso de ver propuestas: ve la lista, pero <strong>sin</strong> «Nuevo curso», sin «Borrar» y sin enlaces para editar. <code>/formacion/cursos/crear</code> da <strong>403</strong>.</p>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="paso" id="p9">
+  <h2><span class="numero">9</span> Commit y push</h2>
+<pre><code>git add app/Http/Controllers/Formacion app/Http/Requests/Formacion app/Models/CursoCatalogo.php app/Policies/CursoCatalogoPolicy.php app/Services/Formacion database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php database/seeders/FormacionDatosPruebaSeeder.php public/css/formacion.css resources/views/formacion resources/views/layouts/erp.blade.php routes/formacion.php tests/Feature/CatalogoCursosTest.php tests/Feature/FormacionEsquemaIssue131Test.php
+git status --short
+git commit -m "feat(formacion): alta, borrado, código y activo en el catálogo de cursos (#205)"
+git push -u origin feature/issue-205-catalogo-alta-baja</code></pre>
+  <div class="aviso ok"><span class="tit">✅ Debes ver</span>
+    <p>Antes del commit, <strong>21</strong> líneas: 14 con <code>M</code> y 7 con <code>A</code>. Ninguna con <code>??</code> ni <code>AGENTS.md</code>. En el push: <code>* [new branch] feature/issue-205-catalogo-alta-baja -&gt; feature/issue-205-catalogo-alta-baja</code>.</p>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="paso" id="p10">
+  <h2><span class="numero">10</span> El PR en GitHub</h2>
+  <p>GitHub muestra un aviso amarillo con «Compare &amp; pull request». Púlsalo.</p>
+  <ul class="check">
+    <li><strong>base:</strong> <code>main</code> · <strong>compare:</strong> <code>feature/issue-205-catalogo-alta-baja</code>.</li>
+    <li><strong>Files changed:</strong> 21 ficheros. Una migración.</li>
+    <li><strong>Checks:</strong> todos en verde ✅ (el de MariaDB aplica tu migración de verdad).</li>
+    <li>Pide revisión a Rodrigo y avisa a Javier del cambio en el menú. <strong>No lo fusiones tú.</strong></li>
+  </ul>
+  <p>Título: <code>Catálogo de cursos: alta, borrado, código y activo</code>. Descripción:</p>
+<pre><code>Closes #205
+
+## Qué hace
+- Alta de cursos (solo administrador).
+- Borrar un curso solo si no se ha usado: si tiene ediciones o está en un
+  itinerario, no se borra y se explica el motivo. Su plantilla de servicios
+  (curso_servicio) se borra con él.
+- Columna `codigo` (obligatoria, única, máx. 20) y `activo` (por defecto sí).
+  Un curso inactivo se marca en el listado y no admitirá ediciones nuevas
+  (`admiteEdicionesNuevas()`, para el futuro servicio de ediciones).
+- Listado: columna Código, búsqueda también por código, filtro activos/inactivos/todos.
+- Seeder de datos de prueba `FormacionDatosPruebaSeeder` (no se ejecuta solo).
+
+## Migraciones
+`2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table`: los cursos
+existentes reciben un código provisional `CUR-` + id (CUR-00001…).
+
+## Aviso a Javier
+Toca `resources/views/layouts/erp.blade.php` (13+/6-): el enlace
+"Catálogo de cursos" pasa a un submenú "Formación" dentro de Gestión comercial.</code></pre>
+</section>
+
+<!-- 11 -->
+<section class="paso" id="p11">
+  <h2><span class="numero">11</span> Si algo falla</h2>
+  <div class="tabla">
+  <table>
+    <tr><th>Mensaje o síntoma</th><th>Qué significa</th><th>Qué hacer</th></tr>
+    <tr><td><code>git diff --stat</code> del layout no da <code>19 +++++++++++++------</code></td><td><code>main</code> ha cambiado <code>erp.blade.php</code> después del 9-dic.</td><td><strong>Plan B</strong>: deshaz la copia (<code>git restore .</code> y <code>git clean -n</code> para ver los nuevos; bórralos a mano) y aplica el parche: <code>git apply --3way "$ENTREGA\cambios_205.patch"</code>. Solo añade tus cambios y respeta los de Javier.</td></tr>
+    <tr><td><code>SQLSTATE[23000] … Duplicate entry</code> en <code>migrate</code></td><td>Imposible con los códigos <code>CUR-</code> + id… salvo que ya hubiera una columna <code>codigo</code> a medias.</td><td>No toques nada. Copia el error y pregunta.</td></tr>
+    <tr><td>Un test en rojo</td><td>Algo no se copió bien, o <code>main</code> ha cambiado algo que te afecta.</td><td>No hagas commit. Copia el error y pregunta.</td></tr>
+    <tr><td>«Falta el código.» al editar un curso antiguo</td><td>La migración no se ha aplicado (no tiene código).</td><td>Paso 4. Comprueba con <code>php artisan migrate:status</code> que la <code>2026_12_09_200000</code> está en <code>Ran</code>.</td></tr>
+    <tr><td>Al pulsar Borrar no pide confirmación</td><td>No carga <code>public/js/erp-confirmar.js</code> (lo carga el layout).</td><td>Recarga con <kbd>Ctrl</kbd>+<kbd>F5</kbd>. Aun sin confirmación, la regla la aplica el servidor.</td></tr>
+    <tr><td>No sale «Formación» en el menú</td><td>Falta el cambio del layout, o tu usuario no puede ver el catálogo.</td><td>Mira el paso 3 y tu rol.</td></tr>
+    <tr><td>La página sale sin estilos nuevos (casilla descolocada)</td><td>Caché del navegador con el <code>formacion.css</code> viejo.</td><td><kbd>Ctrl</kbd>+<kbd>F5</kbd>.</td></tr>
+  </table>
+  </div>
+</section>
+
+<p class="pie">📎 Contenido de la carpeta: <code>paso_a_paso.html</code> (esta guía), <code>explicacion.html</code> (pieza a pieza), <code>estilo.css</code>, <code>codigo/</code> (21 ficheros) y <code>cambios_205.patch</code> (los mismos cambios como parche, para el plan B). Probado el 9 de diciembre de 2026 sobre <code>main</code> <code>68bd371</code>: 903 tests en verde, migración probada en MySQL (aplicar, deshacer, aplicar) y seeder probado dos veces seguidas.</p>
+
+</main>
+</body>
+</html>

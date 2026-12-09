@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issue #205: explicación pieza a pieza</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+
+<header class="cabecera">
+  <span class="etiqueta">📖 Formación · Issue #205</span>
+  <h1>Alta, borrado, código y activo, pieza a pieza</h1>
+  <p class="subtitulo">Es tu plan de la issue #205, implementado. Aquí está el porqué de cada pieza y <strong>lo que he cambiado respecto al plan</strong> (sección 12), que es lo que más se aprende.
+  Los comandos están en <a href="paso_a_paso.html">paso_a_paso.html</a>.</p>
+</header>
+
+<nav class="indice">
+  <h2>📋 Contenido</h2>
+  <ol>
+    <li><a href="#que">Qué hace y qué no</a></li>
+    <li><a href="#mapa">El mapa: qué fichero hace qué</a></li>
+    <li><a href="#migracion">La migración</a></li>
+    <li><a href="#modelo">El modelo</a></li>
+    <li><a href="#policy">La Policy</a></li>
+    <li><a href="#request">Los FormRequest</a></li>
+    <li><a href="#servicios">Los servicios</a></li>
+    <li><a href="#rutas">Rutas y controlador</a></li>
+    <li><a href="#vistas">Vistas y estilos</a></li>
+    <li><a href="#menu">El menú (fichero compartido)</a></li>
+    <li><a href="#tests">Tests y seeder</a></li>
+    <li><a href="#cambios">Lo que he cambiado respecto al plan</a></li>
+    <li><a href="#falta">Lo que queda</a></li>
+    <li><a href="#opencode">Mañana, con OpenCode</a></li>
+  </ol>
+</nav>
+
+<!-- ===================================================== -->
+<h2 id="que">1. 🎯 Qué hace y qué no</h2>
+<div class="dos">
+  <div>
+    <h4>✅ Hace</h4>
+    <ul>
+      <li>Dar de alta cursos.</li>
+      <li>Borrar un curso solo si no se ha usado (ni ediciones ni itinerarios). Si se ha usado, explica el motivo.</li>
+      <li>Columna <code>codigo</code>: obligatoria, única, hasta 20 caracteres.</li>
+      <li>Columna <code>activo</code>: por defecto sí. Se cambia editando el curso.</li>
+      <li>Listado: columna Código, marca «Inactivo», filtro Activos / Inactivos / Todos y búsqueda también por código.</li>
+      <li>Submenú «Formación» en Gestión comercial.</li>
+      <li>Seeder con 100 cursos y 100 ediciones de prueba.</li>
+    </ul>
+  </div>
+  <div>
+    <h4>⏸️ Todavía no</h4>
+    <ul>
+      <li>Impedir de verdad ediciones nuevas de un curso inactivo: no hay pantalla de ediciones. Queda preparado (<code>admiteEdicionesNuevas()</code>, sección 4).</li>
+      <li>Un permiso propio del catálogo en Roles y permisos (sigue apoyándose en el de propuestas, como en el #206).</li>
+    </ul>
+  </div>
+</div>
+
+<div class="tabla">
+<table>
+  <tr><th>Quién</th><th>Ver el listado</th><th>Alta</th><th>Editar / activar</th><th>Borrar</th></tr>
+  <tr><td>Administrador</td><td>✅</td><td>✅</td><td>✅</td><td>✅ si no se ha usado</td></tr>
+  <tr><td>Comercial con permiso para ver propuestas</td><td>✅</td><td>⛔ 403</td><td>⛔ 403</td><td>⛔ 403</td></tr>
+  <tr><td>Cualquier otro rol, o una cuenta desactivada</td><td>⛔ 403</td><td>⛔ 403</td><td>⛔ 403</td><td>⛔ 403</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="mapa">2. 🗺️ El mapa: qué fichero hace qué</h2>
+<p>Las mismas capas que en el #206. Cada fila es un fichero; la última columna dice qué ha cambiado.</p>
+<div class="tabla">
+<table>
+  <tr><th>Capa</th><th>Fichero</th><th>Cambio</th></tr>
+  <tr><td>Esquema</td><td><code>database/migrations/2026_12_09_200000_…</code></td><td>🆕 <code>codigo</code> y <code>activo</code></td></tr>
+  <tr><td>Modelo</td><td><code>app/Models/CursoCatalogo.php</code></td><td>✏️ campos nuevos, <code>admiteEdicionesNuevas()</code>, <code>activos()</code></td></tr>
+  <tr><td>Permisos</td><td><code>app/Policies/CursoCatalogoPolicy.php</code></td><td>✏️ <code>create</code> y <code>delete</code></td></tr>
+  <tr><td>Validación</td><td><code>GuardarCursoRequest</code> (🆕), <code>ActualizarCursoRequest</code>, <code>FiltroCursosRequest</code></td><td>Alta nueva; la edición hereda del alta; filtro <code>activo</code></td></tr>
+  <tr><td>Servicios</td><td><code>CrearCurso</code> (🆕), <code>BorrarCurso</code> (🆕), <code>ActualizarCurso</code>, <code>ConsultaCursos</code></td><td>Alta, borrado con su regla, código repetido a la vez, búsqueda y filtro</td></tr>
+  <tr><td>Rutas</td><td><code>routes/formacion.php</code></td><td>✏️ <code>create</code>, <code>store</code>, <code>destroy</code></td></tr>
+  <tr><td>Controlador</td><td><code>CursoCatalogoController</code></td><td>✏️ tres métodos más, igual de delgados</td></tr>
+  <tr><td>Vistas</td><td><code>_campos.blade.php</code> (🆕), <code>create.blade.php</code> (🆕), <code>edit</code>, <code>index</code></td><td>Campos comunes en un parcial; listado ampliado</td></tr>
+  <tr><td>Estilos</td><td><code>public/css/formacion.css</code></td><td>✏️ 6 líneas: casilla, fila inactiva, celda de acción</td></tr>
+  <tr><td>Menú</td><td><code>resources/views/layouts/erp.blade.php</code> ⚠️ compartido</td><td>✏️ submenú «Formación» (13+/6-)</td></tr>
+  <tr><td>Tests</td><td><code>CatalogoCursosTest</code>, <code>FormacionEsquemaIssue131Test</code></td><td>✏️ 18 tests nuevos; 4 cursos de prueba con código</td></tr>
+  <tr><td>Datos de prueba</td><td><code>database/seeders/FormacionDatosPruebaSeeder.php</code></td><td>🆕 100 cursos, 100 ediciones</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="migracion">3. 🧱 La migración</h2>
+<p>Una migración es un cambio de esquema versionado, como un script de <strong>Flyway o Liquibase</strong>: <code>up()</code> aplica y <code>down()</code> deshace. Laravel apunta en la tabla <code>migrations</code> cuáles se han aplicado.</p>
+<h3>El problema: una columna obligatoria en una tabla que ya tiene filas</h3>
+<p>No se puede añadir <code>codigo NOT NULL</code> sin más: los cursos que ya existen no tienen código y MySQL no sabría qué poner. Por eso se hace en tres pasos:</p>
+<pre><code><span class="titulo">database/migrations/2026_12_09_200000_add_codigo_y_activo_a_curso_catalogo_table.php</span><span class="com">// 1. Añadir la columna admitiendo nulos (y activo, que sí tiene valor por defecto)</span>
+$table->string('codigo', 20)->nullable()->after('id');
+$table->boolean('activo')->default(true)->after('horas');
+
+<span class="com">// 2. Rellenar: CUR- + id con 5 cifras. sprintf('%05d', 7) = "00007"</span>
+DB::table('curso_catalogo')->whereNull('codigo')->orderBy('id')->select('id')
+    ->each(function (object $curso): void {
+        DB::table('curso_catalogo')->where('id', $curso->id)
+            ->update(['codigo' => sprintf('CUR-%05d', $curso->id)]);
+    });
+
+<span class="com">// 3. Ya todos tienen código: obligatoria y única</span>
+$table->string('codigo', 20)->nullable(false)->change();
+$table->unique('codigo', 'curso_catalogo_codigo_unique');</code></pre>
+<ul>
+  <li><strong>Por qué en PHP y no con <code>CONCAT('CUR-', LPAD(id, 5, '0'))</code></strong> como decía el plan: los tests usan <strong>SQLite</strong>, que no tiene <code>LPAD</code>. La migración se ejecuta en MySQL (tu base de datos), en MariaDB (CI) y en SQLite (tests): tiene que funcionar en los tres.</li>
+  <li><strong>El código no se repite</strong> porque el id no se repite. Es determinista: si se ejecuta dos veces, da lo mismo.</li>
+  <li><strong>Un <code>Schema::table</code> por paso</strong>: en SQLite, <code>change()</code> rehace la tabla entera. Mezclarlo con otras operaciones en el mismo bloque da problemas.</li>
+  <li><strong><code>down()</code></strong> quita el índice y luego las dos columnas. Probado en MySQL: aplicar, deshacer, aplicar.</li>
+</ul>
+<div class="aviso mal">
+  <span class="tit">🚫 El nombre del plan chocaba</span>
+  <p>El plan proponía <code>2026_12_09_130000_…</code>. Javier ya tiene en <code>main</code> <code>2026_12_09_130000_anadir_metadatos_lineas_economicas_propuesta</code>. Laravel ordena las migraciones por el nombre: con la misma fecha y hora, el orden lo decidiría el resto del nombre, por casualidad. La regla es poner una fecha y hora <strong>posterior a la última que haya en <code>main</code></strong>, y comprobarlo justo al crearla:</p>
+<pre><code>Get-ChildItem database\migrations | Sort-Object Name | Select-Object -Last 3</code></pre>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="modelo">4. 🧩 El modelo</h2>
+<pre><code><span class="titulo">app/Models/CursoCatalogo.php</span>protected $casts = [ …, 'activo' => 'bool' ];        <span class="com">// la BD guarda 0/1; PHP recibe true/false</span>
+protected $fillable = [ 'codigo', …, 'activo', … ];  <span class="com">// campos que se pueden asignar en bloque</span>
+
+public function admiteEdicionesNuevas(): bool
+{
+    return $this->activo;
+}
+
+public function scopeActivos(Builder $query): void
+{
+    $query->where('activo', true);
+}</code></pre>
+<ul>
+  <li><strong><code>$fillable</code></strong> es una lista blanca: <code>CursoCatalogo::create($datos)</code> solo copia esos campos. Sin <code>codigo</code> en la lista, el alta lo ignoraría en silencio y fallaría por <code>NOT NULL</code>.</li>
+  <li><strong><code>$casts</code></strong>: como un <code>AttributeConverter</code> de JPA. <code>$curso-&gt;activo</code> es un <code>bool</code> de verdad.</li>
+  <li><strong><code>admiteEdicionesNuevas()</code></strong>: la regla «inactivo no admite ediciones nuevas» con nombre propio. Hoy solo devuelve <code>activo</code>; si mañana la regla cambia (por ejemplo, «ni si está de baja»), cambia aquí y nada más. Es lógica del dominio dentro de la entidad, como un método de una entidad JPA.</li>
+  <li><strong><code>scopeActivos</code></strong>: un filtro reutilizable. Se usa como <code>CursoCatalogo::query()-&gt;activos()</code> (Laravel quita el prefijo <code>scope</code>). En Spring sería una <code>Specification</code> o un método del repositorio. Servirá para el desplegable de cursos de la futura pantalla de ediciones.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="policy">5. 🔐 La Policy</h2>
+<pre><code><span class="titulo">app/Policies/CursoCatalogoPolicy.php</span>public function create(Usuario $usuario): bool
+{
+    return $usuario->esAdministrador();
+}
+
+public function delete(Usuario $usuario, CursoCatalogo $curso): bool
+{
+    return $usuario->esAdministrador();
+}</code></pre>
+<ul>
+  <li><strong><code>create</code> no recibe un curso</strong>: todavía no existe. Por eso en la ruta y en la vista se le pasa la clase (<code>CursoCatalogo::class</code>), no un objeto.</li>
+  <li><strong>Activar y desactivar no tiene método propio</strong>: es editar el curso, y eso ya lo cubre <code>update</code>.</li>
+  <li><strong><code>delete</code> no mira si el curso se ha usado.</strong> La Policy responde «¿esta persona puede?»; «¿este curso se puede borrar?» depende de los datos y lo decide el servicio. Si la Policy lo comprobara, el usuario recibiría un 403 seco en vez del motivo.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="request">6. ✅ Los FormRequest</h2>
+<h3>El alta y la edición comparten reglas: herencia</h3>
+<p>Alta y edición validan los mismos 7 campos con los mismos mensajes. Copiarlos dos veces es buscarse que un día uno diga «máximo 90» y el otro «máximo 100». Solución: <code>ActualizarCursoRequest</code> <strong>hereda</strong> de <code>GuardarCursoRequest</code> y cambia una sola cosa.</p>
+<pre><code><span class="titulo">app/Http/Requests/Formacion/GuardarCursoRequest.php</span>class GuardarCursoRequest extends FormRequest          <span class="com">// sin final: se puede heredar</span>
+{
+    public function rules(): array
+    {
+        return [
+            'codigo' => ['required', 'string', 'max:20',
+                Rule::unique('curso_catalogo', 'codigo')->ignore($this->cursoQueSeEdita())],
+            'nombre' => [ … Rule::unique(…)->ignore($this->cursoQueSeEdita())],
+            …
+            'activo' => ['required', 'boolean'],
+        ];
+    }
+
+    protected function cursoQueSeEdita(): ?CursoCatalogo
+    {
+        return null;                                  <span class="com">// en el alta, ninguno</span>
+    }
+}</code></pre>
+<pre><code><span class="titulo">app/Http/Requests/Formacion/ActualizarCursoRequest.php</span>final class ActualizarCursoRequest extends GuardarCursoRequest
+{
+    protected function cursoQueSeEdita(): ?CursoCatalogo
+    {
+        return $this->route('curso');                <span class="com">// el {curso} de la URL</span>
+    }
+}</code></pre>
+<p>Es el patrón <strong>Template Method</strong> de toda la vida: la clase base tiene el algoritmo y deja un hueco (<code>cursoQueSeEdita()</code>) que la hija rellena. <code>ignore(null)</code> no ignora nada; <code>ignore($curso)</code> deja fuera al propio curso, para que guardarlo con su mismo código no dé «Ya existe».</p>
+
+<h3>La trampa de las casillas</h3>
+<div class="aviso ojo">
+  <span class="tit">⚠️ Una casilla sin marcar no se envía</span>
+  <p>Si el formulario solo tuviera <code>&lt;input type="checkbox" name="activo" value="1"&gt;</code> y la regla fuera <code>'activo' =&gt; ['boolean']</code> (como decía el plan), al <strong>desmarcar</strong> «Activo» el navegador no enviaría nada, <code>validated()</code> no traería <code>activo</code> y el curso <strong>seguiría activo</strong> sin ningún error. Un fallo silencioso.</p>
+</div>
+<pre><code><span class="titulo">resources/views/formacion/cursos/_campos.blade.php</span>&lt;input type="hidden" name="activo" value="0"&gt;
+&lt;input type="checkbox" name="activo" value="1" @checked(…)&gt;</code></pre>
+<ul>
+  <li>El campo oculto va <strong>delante</strong> con <code>0</code>. Si la casilla está marcada, su <code>1</code> llega después y PHP se queda con el último. Si no, llega el <code>0</code>.</li>
+  <li><strong><code>required</code></strong> en la regla: si algún día alguien quita el campo oculto, el formulario da error en vez de no guardar en silencio. Hay un test para cada mitad.</li>
+</ul>
+
+<h3>El filtro <code>activo</code> y el «0»</h3>
+<pre><code><span class="titulo">app/Http/Requests/Formacion/FiltroCursosRequest.php</span>'activo' => ['nullable', Rule::in(['0', '1'])],
+
+public function activo(): ?bool
+{
+    return match ($this->query('activo')) {
+        '1' => true,
+        '0' => false,
+        default => null,                              <span class="com">// vacío = todos</span>
+    };
+}</code></pre>
+<p>Tres estados: <code>true</code>, <code>false</code> y <code>null</code> (como un <code>Boolean</code> de Java que puede ser <code>null</code>). En PHP, <code>"0"</code> es falso: con un <code>if ($valor)</code> descuidado, «Inactivos» se convertiría en «Todos». <code>match</code> compara con <code>===</code> (valor y tipo), así que no hay sorpresas. Hay un test para el <code>"0"</code>.</p>
+
+<!-- ===================================================== -->
+<h2 id="servicios">7. ⚙️ Los servicios</h2>
+<h3>BorrarCurso: la regla principal de la issue</h3>
+<pre><code><span class="titulo">app/Services/Formacion/BorrarCurso.php</span>return DB::transaction(function () use ($cursoId): string {
+    $curso = CursoCatalogo::query()->lockForUpdate()->findOrFail($cursoId);
+
+    $this->comprobarQueNoSeHaUsado($curso);          <span class="com">// lanza ValidationException si se ha usado</span>
+
+    $curso->curso_servicios()->delete();             <span class="com">// primero las hijas…</span>
+    $curso->delete();                                <span class="com">// …después el curso</span>
+
+    return $curso->nombre;
+});</code></pre>
+<ul>
+  <li><strong>«Usado» = tiene ediciones o está en un itinerario.</strong> Si se borrara, esas filas apuntarían a un curso que no existe. La base de datos tampoco lo dejaría: sus claves foráneas son <code>NO ACTION</code>.</li>
+  <li><strong><code>curso_servicio</code> no cuenta como uso</strong>: es la plantilla del propio curso (docencia, manual…). Pero su clave foránea también es <code>NO ACTION</code> (no borra en cascada), así que hay que borrar esas filas <strong>antes</strong> que el curso, en la misma transacción. Si algo falla después, se deshace todo.</li>
+  <li><strong><code>lockForUpdate()</code></strong>: mientras se comprueba y se borra, nadie puede colgarle una edición nueva a ese curso (MySQL hace esperar al <code>INSERT</code> de la edición, que necesita leer el curso para comprobar la clave foránea).</li>
+  <li><strong>El mensaje dice el motivo</strong>, con singular y plural bien: «tiene 1 edición», «forma parte de 2 itinerarios», o los dos unidos con «y». Y propone la salida: «Si no quieres que se use más, desactívalo».</li>
+  <li><strong>Devuelve el nombre</strong> para el mensaje «Curso «…» borrado.»: después de <code>delete()</code>, el objeto sigue en memoria aunque la fila ya no exista.</li>
+</ul>
+
+<h3>CrearCurso: el índice único como red de seguridad</h3>
+<pre><code><span class="titulo">app/Services/Formacion/CrearCurso.php</span>try {
+    return DB::transaction(fn (): CursoCatalogo => CursoCatalogo::query()->create($datos));
+} catch (UniqueConstraintViolationException) {
+    throw ValidationException::withMessages(['codigo' => 'Ya existe un curso con ese código.']);
+}</code></pre>
+<p>El FormRequest ya comprueba que el código no se repite. Pero entre esa comprobación (un <code>SELECT</code>) y el <code>INSERT</code> pasan unos milisegundos. Si dos administradores dan de alta el mismo código a la vez, los dos pasan la validación. El índice único de la migración frena al segundo; aquí se traduce ese error en un mensaje del formulario en vez de una página de error 500. Es como capturar <code>DataIntegrityViolationException</code> en Spring. <code>ActualizarCurso</code> hace lo mismo al cambiar el código.</p>
+
+<h3>ConsultaCursos: paréntesis en el OR</h3>
+<pre><code><span class="titulo">app/Services/Formacion/ConsultaCursos.php</span>->when($busqueda !== null, fn … => $consulta->where(fn (Builder $q) => $q
+        ->where('nombre', 'like', $patron)
+        ->orWhere('descripcion', 'like', $patron)
+        ->orWhere('codigo', 'like', $patron)))
+->when($familiaId !== null, …)
+->when($activo !== null, fn … => $consulta->where('activo', $activo))</code></pre>
+<p>El <code>where(fn …)</code> exterior pone los tres <code>OR</code> entre paréntesis: <code>(nombre OR descripción OR código) AND familia AND activo</code>. Sin él saldría <code>nombre OR descripción OR (código AND familia AND activo)</code>, y el filtro de familia dejaría de funcionar en cuanto buscaras algo.</p>
+
+<!-- ===================================================== -->
+<h2 id="rutas">8. 🛣️ Rutas y controlador</h2>
+<pre><code><span class="titulo">routes/formacion.php</span>Route::get('/crear', [CursoCatalogoController::class, 'create'])
+    ->can('create', CursoCatalogo::class)->name('create');
+Route::post('/', [CursoCatalogoController::class, 'store'])
+    ->can('create', CursoCatalogo::class)->name('store');
+Route::delete('/{curso}', [CursoCatalogoController::class, 'destroy'])
+    ->whereNumber('curso')->can('delete', 'curso')->name('destroy');</code></pre>
+<ul>
+  <li><strong>Convención REST de Laravel</strong>: <code>GET /crear</code> enseña el formulario, <code>POST /</code> lo guarda, <code>DELETE /{curso}</code> borra. Como <code>@GetMapping</code>, <code>@PostMapping</code> y <code>@DeleteMapping</code>.</li>
+  <li><strong><code>whereNumber('curso')</code></strong> en las rutas con <code>{curso}</code>: así <code>/formacion/cursos/crear</code> nunca se confunde con un curso llamado «crear».</li>
+</ul>
+<pre><code><span class="titulo">app/Http/Controllers/Formacion/CursoCatalogoController.php</span>public function destroy(CursoCatalogo $curso, BorrarCurso $servicio): RedirectResponse
+{
+    $nombre = $servicio->borrar($curso->id);
+
+    return redirect()->route('formacion.cursos.index')
+        ->with('exito', "Curso «{$nombre}» borrado.");
+}</code></pre>
+<p>Igual que <code>update</code>: sin consultas, sin <code>if</code> de negocio, sin <code>try/catch</code>. Si el servicio lanza <code>ValidationException</code>, Laravel vuelve al listado con el motivo en <code>$errors</code>, y el listado ya lo pinta.</p>
+<p><code>create()</code> pasa a la vista un <code>new CursoCatalogo(['activo' =&gt; true])</code> sin guardar: así el formulario de alta y el de edición usan las mismas variables (<code>$curso-&gt;codigo</code>, <code>$curso-&gt;activo</code>…) y la casilla sale marcada.</p>
+
+<!-- ===================================================== -->
+<h2 id="vistas">9. 🎨 Vistas y estilos</h2>
+<h3>Un parcial para no repetir el formulario</h3>
+<p><code>_campos.blade.php</code> tiene los 7 campos. <code>create</code> y <code>edit</code> lo incluyen con <code>@include('formacion.cursos._campos')</code>. Es un <strong>fragmento de Thymeleaf</strong> (<code>th:replace</code>). El guion bajo inicial es una convención: «esto no es una página, es un trozo».</p>
+<div class="tabla">
+<table>
+  <tr><th>Pieza nueva</th><th>Para qué</th></tr>
+  <tr><td><code>@can('create', App\Models\CursoCatalogo::class)</code></td><td>Botón «Nuevo curso» y columna de acciones, solo para quien puede.</td></tr>
+  <tr><td><code>&lt;tr @class(['for-inactivo' =&gt; ! $curso-&gt;activo])&gt;</code></td><td>Añade la clase solo si se cumple. Los inactivos salen en gris.</td></tr>
+  <tr><td><code>&lt;x-erp.estado tono="neutral"&gt;Inactivo&lt;/x-erp.estado&gt;</code></td><td>La etiqueta común del ERP, como los estados de factura.</td></tr>
+  <tr><td><code>data-erp-confirmar="¿Borrar el curso…?"</code></td><td>El ERP ya tiene un diálogo de confirmación (<code>public/js/erp-confirmar.js</code>, lo usan encargos y compras). Basta con el atributo: <strong>no hay que escribir JavaScript</strong>.</td></tr>
+  <tr><td><code>@method('DELETE')</code></td><td>HTML solo envía GET o POST; esto le dice a Laravel que es un DELETE.</td></tr>
+  <tr><td><code>@checked((bool) old('activo', $curso-&gt;activo))</code></td><td>Marca la casilla si hace falta. Tras un error de validación, respeta lo que habías marcado.</td></tr>
+</table>
+</div>
+<div class="aviso info">
+  <span class="tit">💡 El botón Borrar sale en todos los cursos</span>
+  <p>También en los que se han usado. Es a propósito: al pulsarlo, el administrador recibe el <strong>motivo</strong> (ediciones, itinerarios o ambos), que es lo que pedía tu plan. Esconderlo le dejaría preguntándose por qué unos cursos tienen «Borrar» y otros no.</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="menu">10. 🧭 El menú (fichero compartido)</h2>
+<p><code>resources/views/layouts/erp.blade.php</code> es de Javier y lo usan todas las pantallas. El cambio se limita al bloque del #206: el enlace pasa a estar dentro de un submenú plegable.</p>
+<pre><code><span class="titulo">resources/views/layouts/erp.blade.php (13 líneas añadidas, 6 quitadas)</span>@if($mostrarCursos)
+    &lt;details class="nav-group" @if(request()-&gt;routeIs('formacion.*')) open @endif&gt;
+        &lt;summary&gt;&lt;span&gt;🎓&lt;/span&gt; Formación&lt;/summary&gt;
+        &lt;div class="nav-submenu" style="padding-left:12px"&gt;
+            &lt;a href="{{ route('formacion.cursos.index') }}" …&gt;Catálogo de cursos&lt;/a&gt;
+        &lt;/div&gt;
+    &lt;/details&gt;
+@endif</code></pre>
+<ul>
+  <li><strong><code>&lt;details&gt;</code> y <code>&lt;summary&gt;</code></strong> son HTML puro: el navegador los pliega y despliega sin JavaScript. Los grupos del menú ya están hechos así.</li>
+  <li><strong>Clase <code>nav-group</code></strong>: el submenú toma el mismo aspecto que los grupos (claro y oscuro) sin una línea de CSS nueva.</li>
+  <li><strong>Sin <code>data-nav-group</code></strong>: el script del menú recuerda qué grupos dejaste abiertos buscando ese atributo. Sin él, no toca el submenú; lo abre Blade cuando estás en una pantalla de formación.</li>
+  <li><strong>Se mantiene <code>$mostrarCursos</code></strong>: el plan proponía renombrarla a <code>$mostrarFormacion</code>, pero eso cambia más líneas de un fichero ajeno. Cuando formación tenga más pantallas, se renombra en ese PR.</li>
+</ul>
+<div class="aviso ojo">
+  <span class="tit">⚠️ Avisa a Javier en el PR</span>
+  <p>Ya lo dice el texto propuesto en el paso 10 de la guía. Es su fichero: que lo sepa antes de fusionar, no después.</p>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="tests">11. 🧪 Tests y seeder</h2>
+<p>18 tests nuevos en <code>CatalogoCursosTest</code> (33 en total). Cada uno, una cosa:</p>
+<div class="tabla">
+<table>
+  <tr><th>Grupo</th><th>Tests</th></tr>
+  <tr><td>Alta</td><td>el administrador da de alta (la casilla sale marcada y con su campo oculto) · alta ya inactivo · validaciones en castellano (código vacío, largo, repetido; nombre repetido; falta <code>activo</code>) · código repetido que se cuela (el índice único lo frena) · solo el administrador</td></tr>
+  <tr><td>Activo</td><td>activo por defecto · desactivar y reactivar editando · cambiar el código sin repetir · <code>admiteEdicionesNuevas()</code> y <code>activos()</code></td></tr>
+  <tr><td>Borrar</td><td>borra uno sin usar y su plantilla (la de otro curso no) · no borra con ediciones · no borra en un itinerario · los dos motivos a la vez · solo el administrador</td></tr>
+  <tr><td>Listado y menú</td><td>busca por código · filtro activos / inactivos / todos (incluido el «0») · submenú «Formación» cerrado fuera y abierto dentro</td></tr>
+  <tr><td>Seeder</td><td>dos ejecuciones seguidas: 100 cursos, 100 ediciones en 20 cursos, 10 inactivos, fechas coherentes</td></tr>
+</table>
+</div>
+<p>Los ayudantes <code>curso()</code> y <code>formulario()</code> del #206 ahora rellenan <code>codigo</code> (<code>T-1</code>, <code>T-2</code>…) y <code>activo</code>. Los 15 tests de antes siguen igual.</p>
+
+<h3>¿Cómo sé que los tests sirven? Mutantes</h3>
+<p>Un test que nunca falla no protege nada. Para comprobarlo se rompe el código a propósito («mutante») y se mira si algún test se pone en rojo. Se probaron 11, uno a uno, y <strong>los 11 se detectaron</strong>:</p>
+<ul>
+  <li>borrar aunque tenga ediciones · no borrar la plantilla · dar un solo motivo · el filtro «0» como «todos» · no buscar por código;</li>
+  <li><code>create</code> y <code>delete</code> de la Policy devolviendo siempre <code>true</code>;</li>
+  <li>quitar el campo oculto de la casilla · quitar <code>required</code> de <code>activo</code> · no capturar el código repetido · <code>admiteEdicionesNuevas()</code> devolviendo siempre <code>true</code>.</li>
+</ul>
+
+<h3>El seeder</h3>
+<ul>
+  <li><strong>Códigos <code>CUR-T0001</code>…<code>CUR-T0100</code></strong>: la «T» los separa de los provisionales de la migración (<code>CUR-00001</code>). No chocan nunca.</li>
+  <li><strong><code>firstOrCreate(['codigo' =&gt; …], [resto])</code></strong>: busca por código; si existe, lo deja como está. Por eso se puede ejecutar varias veces. Las ediciones solo se crean si el curso aún no tiene.</li>
+  <li><strong>No está en <code>DatabaseSeeder</code></strong>: son datos de prueba. Los datos que el ERP necesita para funcionar (familias, niveles…) van en migraciones, como hiciste en el #192.</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="cambios">12. 🔁 Lo que he cambiado respecto al plan</h2>
+<p>Tu plan era bueno y se ha seguido casi entero. Estas son las diferencias, con el porqué. Son lo más útil de esta entrega: cada una es algo que un plan no ve hasta que se escribe el código y se prueba.</p>
+<div class="tabla">
+<table>
+  <tr><th>El plan decía</th><th>Se ha hecho</th><th>Por qué</th></tr>
+  <tr><td>Migración <code>2026_12_09_130000</code></td><td><code>2026_12_09_200000</code></td><td>Ese nombre ya lo usa una migración de Javier (sección 3).</td></tr>
+  <tr><td>Rellenar con <code>CONCAT</code> + <code>LPAD</code></td><td><code>sprintf</code> en PHP</td><td>SQLite (tests) no tiene <code>LPAD</code>.</td></tr>
+  <tr><td><code>activo</code>: <code>boolean</code></td><td><code>required|boolean</code> + campo oculto</td><td>Desmarcar la casilla no habría desactivado nada (sección 6).</td></tr>
+  <tr><td>Tests solo en <code>CatalogoCursosTest</code></td><td>También 4 líneas en <code>FormacionEsquemaIssue131Test</code></td><td>Creaba cursos sin código: con el código obligatorio, fallaba. Es tuyo (#192).</td></tr>
+  <tr><td>Alta: <code>FormRequest</code> nuevo con todas las reglas</td><td><code>ActualizarCursoRequest</code> hereda de <code>GuardarCursoRequest</code></td><td>Una sola copia de las reglas y los mensajes (sección 6).</td></tr>
+  <tr><td>Formulario de alta «como <code>edit</code>»</td><td>Parcial <code>_campos.blade.php</code> para los dos</td><td>Lo mismo, en las vistas.</td></tr>
+  <tr><td>(no estaba)</td><td>Capturar <code>UniqueConstraintViolationException</code></td><td>Dos altas con el mismo código a la vez darían un error 500.</td></tr>
+  <tr><td>Seeder: estados 1–6 rotando</td><td>Solo 1 (ALTA) y 2 (BAJA)</td><td><code>estado_curso</code> solo tiene esos dos (tu migración del #192). Con 3–6, la clave foránea fallaría.</td></tr>
+  <tr><td>Renombrar <code>$mostrarCursos</code> a <code>$mostrarFormacion</code></td><td>Se mantiene</td><td>Menos líneas cambiadas en un fichero de Javier (sección 10).</td></tr>
+</table>
+</div>
+
+<!-- ===================================================== -->
+<h2 id="falta">13. ⏭️ Lo que queda</h2>
+<ul>
+  <li><strong>La regla «inactivo no admite ediciones nuevas», de verdad.</strong> Cuando hagas el alta de ediciones, su servicio (por ejemplo <code>CrearCursoEdicion</code>) debe leer el curso con <code>lockForUpdate()</code> y, si <code>! $curso-&gt;admiteEdicionesNuevas()</code>, lanzar <code>ValidationException</code>. Y el desplegable de cursos, con <code>-&gt;activos()</code>. Con su test.</li>
+  <li><strong>Mayúsculas en el código.</strong> En MySQL, <code>cur-1</code> y <code>CUR-1</code> cuentan como el mismo (la intercalación no distingue mayúsculas); en SQLite, no. Si queréis códigos siempre en mayúsculas, se normalizan en el FormRequest. Decídelo con el cliente.</li>
+  <li><strong>Permiso propio</strong> del catálogo en Roles y permisos, cuando lo habléis con Javier (lo explica la entrega del #206).</li>
+</ul>
+
+<!-- ===================================================== -->
+<h2 id="opencode">14. 🤖 Mañana, con OpenCode</h2>
+<p>Todo en modo <strong>Plan</strong> (<kbd>Tab</kbd>): solo lee y explica. El objetivo es que entiendas el código que vas a subir, no cambiarlo.</p>
+<section class="paso">
+  <h2><span class="numero">1</span> El viaje de un borrado</h2>
+<pre><code>Estoy en la rama feature/issue-205-catalogo-alta-baja. Sigue una petición
+DELETE /formacion/cursos/5 desde la ruta hasta la respuesta: ruta → middleware
+→ Policy → controlador → servicio BorrarCurso → base de datos → redirección.
+Dime en cada paso qué pasa si falla y compáralo con Spring. No modifiques nada.</code></pre>
+</section>
+<section class="paso">
+  <h2><span class="numero">2</span> Las tres trampas</h2>
+<pre><code>Explícame con ejemplos concretos estos tres detalles del código y qué pasaría
+sin cada uno:
+1. el campo oculto activo=0 delante de la casilla en _campos.blade.php;
+2. el where(fn ...) que agrupa los orWhere en ConsultaCursos::listado();
+3. el catch de UniqueConstraintViolationException en CrearCurso.
+No modifiques nada.</code></pre>
+</section>
+<section class="paso">
+  <h2><span class="numero">3</span> La migración</h2>
+<pre><code>Lee la migración 2026_12_09_200000. ¿Por qué añade codigo como nullable, lo
+rellena y después lo hace obligatorio? ¿Qué pasaría en MySQL si lo hiciera
+obligatorio desde el principio con cursos ya creados? ¿Qué hace down()?
+No modifiques nada.</code></pre>
+</section>
+<section class="paso">
+  <h2><span class="numero">4</span> Ponte a prueba</h2>
+<pre><code>Hazme 5 preguntas sobre el código de la issue #205 para comprobar que lo
+entiendo (una sobre la Policy, una sobre los FormRequest, una sobre BorrarCurso,
+una sobre los tests y una sobre la migración). Espera mi respuesta a cada una
+antes de corregirla. No modifiques nada.</code></pre>
+</section>
+<section class="paso">
+  <h2><span class="numero">5</span> Un mutante tuyo</h2>
+<pre><code>Propón un cambio pequeño en BorrarCurso o en ConsultaCursos que rompa la regla
+sin que ningún test de CatalogoCursosTest lo detecte, si existe alguno.
+Si lo encuentras, dime qué test añadirías. No modifiques nada.</code></pre>
+</section>
+<div class="aviso info">
+  <span class="tit">💡 Si el prompt 5 encuentra un hueco</span>
+  <p>Es una buena noticia: escribe ese test tú (modo Build), pásalo y añádelo a la rama antes de abrir el PR. Así el PR lleva algo tuyo de principio a fin.</p>
+</div>
+
+<p class="pie">📎 Probado el 9 de diciembre de 2026 sobre <code>main</code> <code>68bd371</code>: 903 tests en verde (1 omitido, como siempre), Pint en verde sobre los ficheros tocados, 11 de 11 mutantes detectados, migración y seeder probados en MySQL en una base de datos desechable.</p>
+
+</main>
+</body>
+</html>
