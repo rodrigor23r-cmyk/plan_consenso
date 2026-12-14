@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jorge: plan para construir el módulo de formación (11-dic-2026)</title>
+<style>
+:root {
+  --texto: #1f2328;
+  --suave: #59636e;
+  --fondo: #ffffff;
+  --fondo-codigo: #f6f8fa;
+  --borde: #d1d9e0;
+  --enlace: #0969da;
+  --aviso-fondo: #fff8c5;
+  --aviso-borde: #d4a72c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 2rem 1.5rem 4rem;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--fondo);
+}
+header h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; }
+.nota { color: var(--suave); font-size: .9rem; margin-top: 0; }
+h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .3rem; border-bottom: 1px solid var(--borde); }
+h3 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+h2, h3 { scroll-margin-top: 1rem; }
+.ancla { visibility: hidden; text-decoration: none; color: var(--suave); font-weight: normal; }
+h2:hover .ancla, h3:hover .ancla { visibility: visible; }
+a { color: var(--enlace); }
+p, ul, ol { margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+li > ul, li > ol { margin: .25rem 0 .5rem; }
+hr { border: 0; border-top: 2px solid var(--borde); margin: 3rem 0; }
+
+code {
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: .9em;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  padding: .1em .35em;
+}
+pre {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--enlace);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+  tab-size: 4;
+  margin: 0 0 1rem;
+}
+pre code { background: none; border: 0; padding: 0; font-size: .85rem; white-space: pre; }
+pre code.language-powershell, pre code.language-sql { font-weight: 600; }
+
+.tabla { overflow-x: auto; margin: 0 0 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border: 1px solid var(--borde); padding: .45rem .7rem; text-align: left; vertical-align: top; }
+th { background: var(--fondo-codigo); }
+tr:nth-child(even) td { background: #fbfcfd; }
+
+blockquote.aviso {
+  margin: 0 0 1rem;
+  padding: .75rem 1rem;
+  background: var(--aviso-fondo);
+  border-left: 4px solid var(--aviso-borde);
+  border-radius: 4px;
+}
+blockquote.aviso p:last-child { margin-bottom: 0; }
+
+.indice {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: .75rem 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+.indice h2 { font-size: 1.1rem; margin: 0 0 .5rem; border: 0; padding: 0; }
+.indice ol { margin: 0; padding-left: 1.5rem; }
+.arriba { margin-top: 3rem; text-align: right; font-size: .9rem; }
+
+@media print {
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  .indice, .arriba, .ancla { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; border-left-width: 2px; }
+  pre code { white-space: pre-wrap; }
+  h2, h3 { break-after: avoid; }
+  pre, table { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+
+</style>
+</head>
+<body>
+<header>
+<h1>Jorge: plan para construir el módulo de formación (11-dic-2026)</h1>
+<p class="nota"><strong>Para:</strong> Jorge (dueño del módulo de formación). <strong>De:</strong> Rodrigo.</p><p class="nota"><strong>Estado de partida:</strong> <code>main</code> <code>29463d4</code>, 11-dic-2026, con tu PR #237 ya fusionado.</p><p class="nota"><strong>Plazo del proyecto:</strong> 15 de enero de 2027.</p>
+<p class="nota">Versión en HTML de <code>bandeja/2026-12-11_jorge_plan_modulo_formacion.md</code>. A tu agente pásale el <code>.md</code>. Para copiar un mensaje, selecciónalo con el ratón y pulsa Ctrl+C.</p>
+</header>
+<nav class="indice" aria-label="Índice">
+<h2 class="sin-ancla">Índice</h2>
+<ol>
+<li><a href="#0-como-usar-este-plan">0. Cómo usar este plan</a>
+<ol>
+<li><a href="#camino-minimo-si-el-tiempo-aprieta">Camino mínimo, si el tiempo aprieta</a></li>
+</ol></li>
+<li><a href="#1-donde-estamos-comprobado-en-github-el-11-dic">1. Dónde estamos (comprobado en GitHub el 11-dic)</a>
+</li>
+<li><a href="#2-el-recorrido-completo-el-mapa">2. El recorrido completo (el mapa)</a>
+</li>
+<li><a href="#3-los-pasos">3. Los pasos</a>
+<ol>
+<li><a href="#paso-1-catalogo-de-servicios-s">Paso 1. Catálogo de servicios [S]</a></li>
+<li><a href="#paso-2-plantilla-de-servicios-de-cada-curso-m">Paso 2. Plantilla de servicios de cada curso [M]</a></li>
+<li><a href="#paso-3-ediciones-de-un-curso-m">Paso 3. Ediciones de un curso [M]</a></li>
+<li><a href="#paso-4-preparar-el-modelo-para-la-oferta-s-migracion">Paso 4. Preparar el modelo para la oferta [S, migración] ⚠️</a></li>
+<li><a href="#paso-5-la-oferta-en-borrador-l-en-dos-pr">Paso 5. La oferta en borrador [L]: en dos PR</a></li>
+<li><a href="#paso-6-enviar-la-oferta-al-erp-m">Paso 6. Enviar la oferta al ERP [M] ⚠️</a></li>
+<li><a href="#paso-7-estados-de-vuelta-y-enlaces-al-erp-s">Paso 7. Estados de vuelta y enlaces al ERP [S]</a></li>
+<li><a href="#paso-8-alumnos-y-matriculas-m-l">Paso 8. Alumnos y matrículas [M/L] ⚠️</a></li>
+<li><a href="#paso-9-liquidacion-por-consumo-m">Paso 9. Liquidación por consumo [M] ⚠️</a></li>
+<li><a href="#paso-10-mas-adelante-si-sobra-tiempo">Paso 10. Más adelante (si sobra tiempo)</a></li>
+</ol></li>
+<li><a href="#4-resumen-de-las-preguntas-abiertas-que-solo-puedes-cerrar-tu">4. Resumen de las preguntas abiertas que solo puedes cerrar tú</a>
+</li>
+</ol>
+</nav>
+<main>
+<p>Este plan dice <strong>qué construir y en qué orden</strong>. <strong>Las decisiones las tomas tú.</strong> En cada paso hay una lista de preguntas para que tu agente de IA te las haga antes de escribir código. La recomendación que acompaña a cada pregunta es solo una sugerencia.</p>
+<hr>
+<h2 id="0-como-usar-este-plan">0. Cómo usar este plan <a class="ancla" href="#0-como-usar-este-plan" aria-label="Enlace a esta sección">#</a></h2>
+<ul>
+<li><strong>Un paso = una issue, una rama y un PR.</strong> Sigue el orden: cada paso usa lo que deja hecho el anterior.</li>
+<li><strong>Cada paso tiene siempre las mismas partes:</strong>
+<ul>
+<li><strong>Para qué:</strong> qué problema resuelve.</li>
+<li><strong>Depende de:</strong> qué tiene que estar fusionado antes.</li>
+<li><strong>Decisiones:</strong> las preguntas que te hace tu agente, cada una con su recomendación.</li>
+<li><strong>Reglas ya fijadas:</strong> acordadas con el equipo. No se vuelven a discutir.</li>
+<li><strong>Tests mínimos:</strong> cada regla tiene su test.</li>
+<li><strong>Terminado cuando:</strong> las casillas que deben quedar marcadas para abrir el PR.</li>
+</ul></li>
+<li><strong>⚠️ marca las decisiones que afectan a otros</strong> (Javier en comercial, Rodrigo en facturación). Antes de cerrarlas, coméntalas con ellos.</li>
+<li><strong>El paso 1 explica cómo pedirle el trabajo a tu agente</strong>, de principio a fin (sección 1.7). En los demás pasos se repite el mismo guion: solo cambia el número de paso.</li>
+<li><strong>Tamaño:</strong> S = uno o dos días, M = de tres a cuatro días, L = una semana o más.</li>
+</ul>
+<h3 id="camino-minimo-si-el-tiempo-aprieta">Camino mínimo, si el tiempo aprieta <a class="ancla" href="#camino-minimo-si-el-tiempo-aprieta" aria-label="Enlace a esta sección">#</a></h3>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Prioridad</th>
+<th>Pasos</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Imprescindible</strong></td>
+<td>1 → 2 → 3 → 4 → 5a → 6 → 7</td>
+<td>Un curso se oferta, llega al ERP como propuesta, el cliente la acepta y sale el encargo, el proyecto y la factura</td>
+</tr>
+<tr>
+<td><strong>2. Muy conveniente</strong></td>
+<td>5b, 8, 9</td>
+<td>Líneas automáticas desde la plantilla, alumnos y matrículas, y liquidación por alumnos reales</td>
+</tr>
+<tr>
+<td><strong>3. Si sobra tiempo</strong></td>
+<td>10</td>
+<td>Oferta complementaria, itinerarios, asistencias, convocatorias abiertas, anticipos</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="1-donde-estamos-comprobado-en-github-el-11-dic">1. Dónde estamos (comprobado en GitHub el 11-dic) <a class="ancla" href="#1-donde-estamos-comprobado-en-github-el-11-dic" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="lo-que-ya-esta-hecho-por-ti">Lo que ya está hecho por ti <a class="ancla" href="#lo-que-ya-esta-hecho-por-ti" aria-label="Enlace a esta sección">#</a></h3>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>PR</th>
+<th>Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#131</td>
+<td>#155, #192</td>
+<td>Modelo de formación: tablas, modelos y catálogos fijos en una migración (estados, familias, niveles, <code>tipo_iva</code> alineado con el ERP, unidades). En <code>linea_oferta</code>: <code>por_consumo</code> e <code>iva_motivo</code>. Tabla <code>curso_servicio</code> (la plantilla de cada curso). Dinero con <code>decimal:2</code></td>
+</tr>
+<tr>
+<td>#205</td>
+<td>#206, #237</td>
+<td><strong>Catálogo de cursos completo:</strong> listado con búsqueda, filtros y 20/50/100 por página; alta; edición; activar y desactivar; borrado seguro, solo si el curso no se usa; <code>codigo</code> y <code>activo</code>. Seeder de pruebas con 100 cursos y 100 ediciones. CI en verde</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="lo-que-han-hecho-otros-y-puedes-usar-ya-sin-cambiar-su-codigo">Lo que han hecho otros y puedes usar ya (sin cambiar su código) <a class="ancla" href="#lo-que-han-hecho-otros-y-puedes-usar-ya-sin-cambiar-su-codigo" aria-label="Enlace a esta sección">#</a></h3>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>De</th>
+<th>Qué</th>
+<th>Dónde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Javier</td>
+<td>Solo formación marca una propuesta como <code>es_formacion</code>, y comercial no puede editar las propuestas de formación, aunque sí presentarlas, aceptarlas y rechazarlas</td>
+<td><code>PropuestasOrigenFormacionTest</code></td>
+</tr>
+<tr>
+<td>Javier</td>
+<td>Crear, actualizar y leer propuestas. Cada concepto admite <code>unidad</code>, <code>iva_codigo</code>, <code>iva_motivo</code>, <code>ref_origen</code> (máximo 100) y <code>por_consumo</code></td>
+<td><code>App\Services\Comercial\GuardarPropuestaService</code>: <code>crear()</code>, <code>actualizar()</code>, <code>datos()</code></td>
+</tr>
+<tr>
+<td>Javier</td>
+<td>Cancelar una propuesta. Se niega si ya hay un encargo aceptado</td>
+<td><code>CancelarPropuestaService::cancelar($id, $motivo)</code></td>
+</tr>
+<tr>
+<td>Javier</td>
+<td>Al aceptar, se crea el encargo. Al decidir «aceptado», se crea el <strong>proyecto con un trabajo por concepto</strong>: Docencia, Aula, Manuales…</td>
+<td><code>AceptarPropuestaService::aceptar()</code> y <code>decidir()</code></td>
+</tr>
+<tr>
+<td>Rodrigo</td>
+<td>La factura sale con una línea por concepto, cada una con su IVA y su unidad</td>
+<td>Facturación (F1, F2)</td>
+</tr>
+<tr>
+<td>Rodrigo</td>
+<td><strong>Liquidación por consumo:</strong> formación lee las líneas «por consumo» de un encargo y registra las cantidades reales</td>
+<td><code>ConsultaConsumoEncargo::lineas($encargoId)</code> y <code>RegistrarConsumo::registrar($encargoId, [clave =&gt; cantidad])</code></td>
+</tr>
+<tr>
+<td>Rodrigo</td>
+<td>Dinero en céntimos y el mismo cálculo de base, cuota y total que la factura</td>
+<td><code>App\Support\Dinero</code> y <code>App\Services\Facturacion\CalculadoraFactura::calcular()</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="lo-que-falta">Lo que falta <a class="ancla" href="#lo-que-falta" aria-label="Enlace a esta sección">#</a></h3>
+<ul>
+<li><strong>Servicios:</strong> la tabla <code>servicio</code> existe, pero en una instalación nueva está <strong>vacía</strong> y no tiene pantalla. Sin servicios no hay plantilla ni oferta.</li>
+<li><strong>Plantilla de cada curso</strong> (<code>curso_servicio</code>): sin pantalla.</li>
+<li><strong>Ediciones:</strong> sin pantalla. Hoy solo las crea el seeder.</li>
+<li><strong>Ofertas, envío al ERP, estados de vuelta, alumnos, matrículas y liquidación:</strong> sin empezar.</li>
+</ul>
+<h3 id="diferencias-con-lo-acordado-el-3-dic-se-deciden-en-el-paso-4">Diferencias con lo acordado el 3-dic (se deciden en el paso 4) <a class="ancla" href="#diferencias-con-lo-acordado-el-3-dic-se-deciden-en-el-paso-4" aria-label="Enlace a esta sección">#</a></h3>
+<ul>
+<li>Siguen existiendo <code>material</code> y <code>contrato_docencia</code>. Se acordó retirarlas porque los recursos se gestionan en el ERP. Además, el #192 dejó <code>contrato_docencia.persona_id</code> admitiendo nulos.</li>
+<li>No existe <code>oferta.oferta_origen_id</code>, necesaria para las ofertas complementarias.</li>
+<li><code>servicio</code> no tiene <code>precio_referencia</code> ni un IVA por defecto. Se dejaron «para más adelante».</li>
+</ul>
+<hr>
+<h2 id="2-el-recorrido-completo-el-mapa">2. El recorrido completo (el mapa) <a class="ancla" href="#2-el-recorrido-completo-el-mapa" aria-label="Enlace a esta sección">#</a></h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qué pasa</th>
+<th>Quién</th>
+<th>Dónde</th>
+<th>Paso del plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hay cursos en el catálogo</td>
+<td>Administrador</td>
+<td>Formación</td>
+<td>✅ hecho</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Hay servicios: Docencia, Aula estándar, Aula informática, Manual, Coffee break…</td>
+<td>Administrador</td>
+<td>Formación</td>
+<td><strong>1</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Cada curso dice qué servicios lleva (su plantilla)</td>
+<td>Administrador</td>
+<td>Formación</td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Se programa una edición: fechas, lugar, plazas, días y horas</td>
+<td>Comercial o coordinador</td>
+<td>Formación</td>
+<td><strong>3</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>El comercial prepara la oferta. Las líneas salen de la plantilla y él pone los precios y el IVA</td>
+<td>Comercial</td>
+<td>Formación</td>
+<td><strong>4, 5</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Al enviarla, formación crea la propuesta en el ERP, con un concepto por línea</td>
+<td>Comercial</td>
+<td>Formación → ERP</td>
+<td><strong>6</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Se presenta al cliente y se registra su decisión. Si la acepta, el ERP crea el encargo y el proyecto</td>
+<td>Comercial</td>
+<td>ERP (Javier)</td>
+<td>ya funciona</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Formación lee el resultado: ACEPTADO, RECHAZADO o SUSTITUIDO, con enlaces al ERP</td>
+<td>Automático</td>
+<td>Formación</td>
+<td><strong>7</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Se matricula a los alumnos</td>
+<td>Coordinador</td>
+<td>Formación</td>
+<td><strong>8</strong></td>
+</tr>
+<tr>
+<td>10</td>
+<td>El coordinador gestiona los recursos: aulas, almacén, compras, contrataciones externas</td>
+<td>Coordinador</td>
+<td>ERP</td>
+<td>ya funciona</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Se registran las cantidades reales de las líneas «por consumo»</td>
+<td>Coordinador</td>
+<td>Formación → facturación</td>
+<td><strong>9</strong></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Se crea el borrador de factura, se emite y se cobra</td>
+<td>Administración</td>
+<td>Facturación (Rodrigo)</td>
+<td>ya funciona</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ejemplo que sirve de prueba en todo el plan (PRL, 15 alumnos, 3 días):</strong></p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Línea</th>
+<th>Unidad</th>
+<th>Cantidad</th>
+<th>Precio</th>
+<th>IVA</th>
+<th>Base</th>
+<th>Cuota</th>
+<th>¿Por consumo?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docencia</td>
+<td>hora</td>
+<td>20</td>
+<td>50,00</td>
+<td>exento (con motivo)</td>
+<td>1.000,00</td>
+<td>0,00</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Aula</td>
+<td>hora</td>
+<td>20</td>
+<td>9,00</td>
+<td>general 21 %</td>
+<td>180,00</td>
+<td>37,80</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Manuales</td>
+<td>alumno</td>
+<td>15</td>
+<td>8,00</td>
+<td>superreducido 4 %</td>
+<td>120,00</td>
+<td>4,80</td>
+<td><strong>Sí</strong></td>
+</tr>
+<tr>
+<td>Coffee break</td>
+<td>alumno_dia</td>
+<td>45</td>
+<td>4,00</td>
+<td>reducido 10 %</td>
+<td>180,00</td>
+<td>18,00</td>
+<td><strong>Sí</strong></td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>1.480,00</strong></td>
+<td><strong>60,60</strong></td>
+<td><strong>1.540,60</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Con 18 alumnos reales, la factura queda en base <strong>1.540,00</strong>, cuota <strong>65,16</strong> y total <strong>1.605,16</strong>. Los tipos de IVA son solo un ejemplo: los reales los fija la asesoría.</p>
+<hr>
+<h2 id="3-los-pasos">3. Los pasos <a class="ancla" href="#3-los-pasos" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="paso-1-catalogo-de-servicios-s">Paso 1. Catálogo de servicios [S] <a class="ancla" href="#paso-1-catalogo-de-servicios-s" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Sin servicios no se puede construir la plantilla de un curso ni una oferta. Es un paso pequeño y muy parecido al catálogo de cursos que ya hiciste, así que sirve para practicar el guion de la sección 1.7 con algo conocido.</p>
+<p><strong>Depende de:</strong> nada.</p>
+<h4 id="1-1-decisiones-te-las-pregunta-tu-agente">1.1 Decisiones (te las pregunta tu agente) <a class="ancla" href="#1-1-decisiones-te-las-pregunta-tu-agente" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1.1</td>
+<td>¿Se puede borrar un servicio?</td>
+<td>Solo si no se usa en ninguna plantilla (<code>curso_servicio</code>) ni en ninguna línea de oferta (<code>linea_oferta</code>). Si se usa, se desactiva. Es lo mismo que hiciste con los cursos, así que hace falta la columna <code>activo</code></td>
+</tr>
+<tr>
+<td>D1.2</td>
+<td>¿El nombre del servicio es único?</td>
+<td>Sí. «Aula» repetido dos veces confundiría al comercial: «Aula estándar» y «Aula informática» son servicios distintos</td>
+</tr>
+<tr>
+<td>D1.3</td>
+<td>¿Qué significa <code>propio</code>? ¿Sirve para algo, aparte de informar?</td>
+<td>Para empezar, solo informa: «lo prestamos con medios propios» o «lo subcontratamos». Pregúntate si hace falta una etiqueta más clara en la pantalla</td>
+</tr>
+<tr>
+<td>D1.4</td>
+<td>¿Se añaden ya el <strong>precio de referencia</strong> y el <strong>IVA por defecto</strong> del servicio?</td>
+<td>Sí, ya, y los dos admitiendo nulos: <code>precio_referencia</code> como <code>decimal(10,2)</code> y <code>tipo_iva_id</code> como clave foránea a <code>tipo_iva</code>. La oferta del paso 5 los copia a cada línea, y el comercial los puede cambiar. Es un precio de <strong>venta</strong>, nunca un coste</td>
+</tr>
+<tr>
+<td>D1.5</td>
+<td>¿Se puede cambiar la unidad de un servicio que ya se usa?</td>
+<td>No: cambiaría cómo se calculan las cantidades. Es la misma idea que «un curso con ediciones no cambia sus horas»</td>
+</tr>
+<tr>
+<td>D1.6</td>
+<td>¿Quién gestiona los servicios?</td>
+<td>Igual que en los cursos: el administrador los crea y los edita, y el comercial con permiso para ver propuestas solo los ve</td>
+</tr>
+<tr>
+<td>D1.7</td>
+<td>¿Los servicios básicos (Docencia, Aula estándar, Aula informática, Equipo informático, Manual, Coffee break) van en una migración o en el seeder de pruebas?</td>
+<td>En el seeder de pruebas. No son datos fijos que necesite el código: cada consultora tendrá los suyos y los mantendrá desde la pantalla</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="1-2-reglas-ya-fijadas">1.2 Reglas ya fijadas <a class="ancla" href="#1-2-reglas-ya-fijadas" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>La unidad sale de <code>unidad_servicio</code>, que solo tiene estos 7 códigos: <code>hora</code>, <code>dia</code>, <code>alumno</code>, <code>alumno_dia</code>, <code>alumno_hora</code>, <code>grupo</code> y <code>ud</code>. No se inventan unidades nuevas.</li>
+<li><strong>Dinero:</strong> <code>DECIMAL</code> en la base de datos y <code>decimal:2</code> en el modelo; nunca <code>float</code>.</li>
+<li><strong>IVA:</strong> solo los 6 códigos del contrato fiscal: <code>general</code>, <code>reducido</code>, <code>superreducido</code>, <code>exento</code>, <code>tipo_cero</code> y <code>no_sujeto</code>. Lo vigila <code>FormacionIvaContratoTest</code>.</li>
+<li><strong>Capas:</strong> las mismas que en el catálogo de cursos.
+<ul>
+<li>Ruta con <code>can:</code> y una Policy.</li>
+<li>FormRequest para validar los datos.</li>
+<li>Servicio en <code>app/Services/Formacion</code>, con transacción y bloqueo si escribe.</li>
+<li>Controlador fino.</li>
+<li>Vistas sin consultas a la base de datos.</li>
+</ul></li>
+<li><strong>Menú:</strong> una entrada más en el submenú «Formación» del layout. El layout es un fichero de Javier: cambio mínimo, y se avisa en el PR.</li>
+</ul>
+<h4 id="1-3-que-incluye-y-que-no">1.3 Qué incluye y qué no <a class="ancla" href="#1-3-que-incluye-y-que-no" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li><strong>Incluye:</strong>
+<ul>
+<li>listado con búsqueda y filtro por unidad y por activo;</li>
+<li>alta y edición;</li>
+<li>activar y desactivar;</li>
+<li>borrado seguro;</li>
+<li>la migración de D1.1 y D1.4;</li>
+<li>el seeder de servicios básicos.</li>
+</ul></li>
+<li><strong>No incluye:</strong> la plantilla de cada curso (paso 2).</li>
+</ul>
+<h4 id="1-4-tests-minimos">1.4 Tests mínimos <a class="ancla" href="#1-4-tests-minimos" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>El listado se ve, y la búsqueda y el filtro funcionan.</li>
+<li>Alta válida. Se rechaza un nombre repetido, una unidad que no existe y un precio con 3 decimales.</li>
+<li>Si el servicio se usa en una plantilla, no se puede borrar ni cambiar de unidad.</li>
+<li>Si no se usa, sí se puede borrar.</li>
+<li>Un servicio desactivado no aparece entre los que se pueden elegir. Este test se escribe ya, aunque el selector llegue en el paso 2.</li>
+<li>Permisos: el comercial ve pero no edita, y un usuario sin permiso recibe 403.</li>
+</ul>
+<h4 id="1-5-terminado-cuando">1.5 Terminado cuando <a class="ancla" href="#1-5-terminado-cuando" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>☐ Tests en verde: el fichero nuevo y <code>php artisan test</code> completo.</li>
+<li>☐ <code>vendor\bin\pint --test</code> en verde sobre tus ficheros.</li>
+<li>☐ La migración funciona con <code>migrate</code>, <code>migrate:rollback --step=1</code> y otra vez <code>migrate</code>.</li>
+<li>☐ El PR dice qué cambia, que trae migración y que toca el layout, y lleva <code>Closes #NNN</code>.</li>
+<li>☐ Ningún commit lleva <code>[skip actions]</code>: la CI debe ejecutarse.</li>
+</ul>
+<h4 id="1-6-errores-que-ya-nos-han-pasado-que-no-se-repitan">1.6 Errores que ya nos han pasado (que no se repitan) <a class="ancla" href="#1-6-errores-que-ya-nos-han-pasado-que-no-se-repitan" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cómo evitarlo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Casilla sin campo oculto: al desmarcarla no se envía nada (#237)</td>
+<td><code>&lt;input type=&quot;hidden&quot; name=&quot;activo&quot; value=&quot;0&quot;&gt;</code> justo antes de la casilla, y un test que la desmarque</td>
+</tr>
+<tr>
+<td><code>[skip actions]</code> en los commits: la CI no se ejecuta y el fallo llega a <code>main</code></td>
+<td>No usarlo nunca. Si la CI falla por algo que no es tuyo, se dice en el PR</td>
+</tr>
+<tr>
+<td>Migración con la misma fecha y hora que la de otro compañero</td>
+<td>El nombre de la migración lleva la fecha y la hora reales del momento en que la creas</td>
+</tr>
+<tr>
+<td>Tocar un fichero de otro sin avisar</td>
+<td>Antes de tocarlo, preguntar; en el PR, avisar</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="1-7-como-pedirselo-a-tu-agente-de-ia-ejemplo-para-todos-los-pasos">1.7 Cómo pedírselo a tu agente de IA (ejemplo para todos los pasos) <a class="ancla" href="#1-7-como-pedirselo-a-tu-agente-de-ia-ejemplo-para-todos-los-pasos" aria-label="Enlace a esta sección">#</a></h4>
+<p>Son los mensajes que le escribes a OpenCode, en orden. Espera la respuesta de cada uno antes de enviar el siguiente. Tu <code>AGENTS.md</code> ya le dice las normas del proyecto: no hace falta repetirlas.</p>
+<p><strong>Mensaje 1. Entender el punto de partida (sin código)</strong></p>
+<pre><code>Lee el paso 1 de &lt;ruta&gt;/2026-12-11_jorge_plan_modulo_formacion.md.
+Después mira cómo está hecho el catálogo de cursos (CursoCatalogoController,
+ConsultaCursos, CrearCurso, BorrarCurso, CursoCatalogoPolicy, sus vistas y
+CatalogoCursosTest) y la tabla servicio (su migración y el modelo Servicio).
+Resúmeme en 10 líneas qué existe ya y qué falta para el paso 1.
+No escribas código.</code></pre>
+<p><strong>Mensaje 2. Las decisiones (el agente te pregunta y tú decides)</strong></p>
+<pre><code>Hazme las preguntas de la sección «Decisiones» del paso 1, de una en una.
+Para cada una dame las opciones, sus ventajas y sus inconvenientes en dos líneas,
+y tu recomendación. Espera mi respuesta antes de pasar a la siguiente.
+Si ves alguna regla de negocio que falte en el plan, pregúntamela también.
+Al final, enséñame una tabla con todas mis decisiones.</code></pre>
+<p><strong>Mensaje 3. El plan de la tarea, por escrito</strong></p>
+<pre><code>Con mis respuestas, escribe el plan de la tarea en mi carpeta de planes, fuera
+del repositorio: &lt;ruta&gt;/issue-NNN-formacion-servicios.md. Debe llevar:
+- las decisiones cerradas;
+- las reglas de negocio;
+- los ficheros que se crean y los que se modifican (marca los que no son míos);
+- la migración;
+- los tests, uno por regla y con su nombre;
+- cómo probarlo a mano en el navegador.
+Todavía no escribas código.</code></pre>
+<p><strong>Mensaje 4. La issue (la publicas tú)</strong></p>
+<pre><code>Redacta el texto de la issue de GitHub: un título corto; para qué sirve, en dos
+frases; las decisiones; y los criterios de aceptación como casillas. No la
+publiques: la creo yo y te digo el número.</code></pre>
+<p><strong>Mensaje 5. La rama</strong></p>
+<pre><code>La issue es la #NNN. Comprueba que el árbol de trabajo está limpio y prepara
+la rama desde main actualizado:
+git switch main
+git pull
+git switch -c feature/issue-NNN-formacion-servicios
+Enséñame los comandos y su salida.</code></pre>
+<p><strong>Mensaje 6. Primero los tests</strong></p>
+<pre><code>Escribe los tests del plan en tests/Feature/CatalogoServiciosTest.php.
+Ejecútalos con: php artisan test --filter=CatalogoServiciosTest
+Ahora deben fallar, porque todavía no hay código. Enséñame cuáles fallan y por qué.</code></pre>
+<p><strong>Mensaje 7. El código, capa a capa (de abajo arriba)</strong></p>
+<pre><code>Implementa en este orden: migración, modelo, servicios, FormRequest, Policy,
+controlador y rutas, vistas, y la entrada del menú.
+Después de cada capa, ejecuta el filtro de tests y dime cuántos pasan.
+Si necesitas tocar un fichero que no es mío, para y pregúntame antes.</code></pre>
+<p><strong>Mensaje 8. Las comprobaciones finales</strong></p>
+<pre><code>Ejecuta y enséñame el resultado de:
+1) php artisan test (completo);
+2) vendor\bin\pint --test solo sobre mis ficheros de git status;
+3) php artisan migrate, php artisan migrate:rollback --step=1 y php artisan migrate.
+Después, prueba los tests: quita cada regla de negocio de una en una, comprueba que
+falla algún test y vuelve a dejar el código como estaba. Dime qué reglas no estaban
+cubiertas.</code></pre>
+<p><strong>Mensaje 9. La explicación, para aprender</strong></p>
+<pre><code>Explícame lo que has escrito como si tuviera que defenderlo en clase:
+- el recorrido de una petición: ruta → middleware → Policy → FormRequest →
+  controlador → servicio → base de datos → vista;
+- por qué cada regla está en la capa en la que está;
+- tres preguntas que me podría hacer un revisor, con su respuesta.
+Guárdalo en &lt;ruta&gt;/issue-NNN-explicacion.md.</code></pre>
+<p><strong>Mensaje 10. La documentación del módulo</strong></p>
+<pre><code>Añade a docs/FORMACION.md (créalo si no existe; es de formación) una sección
+«Servicios» con las reglas de negocio decididas. Una lista corta, sin código.</code></pre>
+<p><strong>Mensaje 11. Los commits (los haces tú)</strong></p>
+<pre><code>Propón los commits: qué ficheros van en cada uno (nunca git add .) y su mensaje
+con el formato feat(formacion): … (#NNN). No hagas tú los commits.</code></pre>
+<p><strong>Mensaje 12. El texto del PR</strong></p>
+<pre><code>Redacta el PR:
+- título;
+- «Qué cambia», en un párrafo;
+- decisiones tomadas;
+- «Migraciones»: sí o no, y cuál;
+- aviso si toca ficheros compartidos (el layout);
+- Closes #NNN.
+Corto.</code></pre>
+<p><strong>Mensaje 13. Cuando llegue la revisión</strong></p>
+<pre><code>Me han dejado este comentario en el PR: &lt;pegar el comentario&gt;.
+Explícame el problema, reprodúcelo con un test que falle, arréglalo y repite
+las comprobaciones del mensaje 8.</code></pre>
+<blockquote><p><strong>Los pasos siguientes siguen el mismo guion</strong>: cambia «paso 1» por el número de paso, y el nombre de la rama y del fichero de tests.</p></blockquote>
+<hr>
+<h3 id="paso-2-plantilla-de-servicios-de-cada-curso-m">Paso 2. Plantilla de servicios de cada curso [M] <a class="ancla" href="#paso-2-plantilla-de-servicios-de-cada-curso-m" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Así el comercial no se deja ninguna línea en la oferta, y las cantidades salen solas: es la decisión E8 del 3-dic. Ejemplo: Python lleva Docencia, Aula informática, Equipo informático, Manual y Coffee break.</p>
+<p><strong>Depende de:</strong> paso 1.</p>
+<h4 id="decisiones">Decisiones <a class="ancla" href="#decisiones" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D2.1</td>
+<td>¿Dónde se edita la plantilla?</td>
+<td>En una subpantalla del curso: <code>/formacion/cursos/{curso}/servicios</code>, con un enlace desde el listado y desde la edición del curso</td>
+</tr>
+<tr>
+<td>D2.2</td>
+<td>¿Se puede cambiar la plantilla de un curso que ya tiene ofertas?</td>
+<td>Sí. Al crear la oferta, sus líneas se <strong>copian</strong> de la plantilla. Un cambio posterior en la plantilla no afecta a las ofertas ya creadas</td>
+</tr>
+<tr>
+<td>D2.3</td>
+<td><code>cantidad_defecto</code>: ¿es obligatoria en la unidad <code>ud</code> y debe quedar vacía en las demás?</td>
+<td>Sí. En las demás unidades, la cantidad se calcula a partir de la edición</td>
+</tr>
+<tr>
+<td>D2.4</td>
+<td>¿Se puede ofertar un curso sin plantilla?</td>
+<td>Sí, añadiendo las líneas a mano, pero la pantalla avisa</td>
+</tr>
+<tr>
+<td>D2.5</td>
+<td>¿Se puede añadir un servicio desactivado? ¿Qué pasa si se desactiva uno que ya está en una plantilla?</td>
+<td>No se puede añadir. Si se desactiva uno que ya está, se queda en la plantilla, y la oferta avisa al generar las líneas</td>
+</tr>
+<tr>
+<td>D2.6</td>
+<td>¿Cómo se ordenan las líneas?</td>
+<td>Con un número de <code>orden</code> que se puede editar. Sin JavaScript</td>
+</tr>
+<tr>
+<td>D2.7</td>
+<td>¿Puede ser «por consumo» una línea con unidad <code>hora</code> o <code>dia</code>?</td>
+<td>Decide tú. Lo normal es que lo sean <code>alumno</code>, <code>alumno_dia</code> y <code>alumno_hora</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="reglas-ya-fijadas">Reglas ya fijadas <a class="ancla" href="#reglas-ya-fijadas" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Un servicio solo puede aparecer una vez en cada curso: lo impide el índice único de <code>curso_servicio</code>.</li>
+<li><code>obligatorio</code> vale <code>true</code> por defecto, y entonces el comercial no puede quitar la línea.</li>
+<li><code>por_consumo</code> se copia a <code>linea_oferta.por_consumo</code>.</li>
+<li>Al borrar un curso se borra su plantilla. <code>BorrarCurso</code> ya lo hace.</li>
+</ul>
+<h4 id="tests-minimos">Tests mínimos <a class="ancla" href="#tests-minimos" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Añadir, cambiar y quitar un servicio de la plantilla.</li>
+<li>No se puede repetir un servicio.</li>
+<li><code>ud</code> sin cantidad, rechazado; <code>hora</code> con cantidad, rechazado.</li>
+<li>No se puede añadir un servicio inactivo.</li>
+<li>Las líneas salen en el orden indicado.</li>
+<li>Permisos.</li>
+</ul>
+<hr>
+<h3 id="paso-3-ediciones-de-un-curso-m">Paso 3. Ediciones de un curso [M] <a class="ancla" href="#paso-3-ediciones-de-un-curso-m" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> La oferta necesita una edición: sus alumnos, días y horas sirven para calcular las cantidades. Además, <code>linea_oferta.curso_edicion_id</code> es obligatorio, así que <strong>la edición tiene que existir antes que las líneas</strong>.</p>
+<p><strong>Depende de:</strong> el catálogo de cursos (hecho). Se puede hacer a la vez que el paso 2.</p>
+<h4 id="decisiones-2">Decisiones <a class="ancla" href="#decisiones-2" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D3.1</td>
+<td><strong>¿Cuándo nace la edición?</strong> (pregunta abierta desde el 3-dic)</td>
+<td>Antes de la oferta, en su propia pantalla, y en la oferta se elige. Más adelante, si se quiere, la oferta puede tener un atajo «crear edición»</td>
+</tr>
+<tr>
+<td>D3.2</td>
+<td>¿Una edición sirve para un solo cliente o para varias ofertas?</td>
+<td>Para empezar, una edición tendrá como mucho una oferta aceptada: cursos a medida para una empresa. Las convocatorias abiertas, con alumnos sueltos, quedan para el paso 10</td>
+</tr>
+<tr>
+<td>D3.3</td>
+<td>Horas de la edición: ¿se copian del curso?</td>
+<td>Sí, como valor inicial, y se pueden cambiar</td>
+</tr>
+<tr>
+<td>D3.4</td>
+<td><code>dias</code>: ¿se calcula a partir de las fechas o se escribe?</td>
+<td>Se escribe, porque los días lectivos no son los días naturales. Se valida que no supere los días entre <code>fecha_inicio</code> y <code>fecha_fin</code></td>
+</tr>
+<tr>
+<td>D3.5</td>
+<td>Estados: hoy solo hay ALTA y BAJA. ¿Bastan?</td>
+<td>Para empezar, sí. «Finalizada» se puede deducir de <code>fecha_fin</code>. Si quieres más estados, hace falta una migración nueva</td>
+</tr>
+<tr>
+<td>D3.6</td>
+<td>¿Qué se puede cambiar de una edición que ya está en una oferta enviada o aceptada?</td>
+<td>Fechas y lugar, sí: son cambios operativos, de tipo A. Alumnos, días y horas, no, porque cambiarían las cantidades pactadas. Eso se resuelve con la liquidación (paso 9) o con una oferta complementaria</td>
+</tr>
+<tr>
+<td>D3.7</td>
+<td>¿Se puede borrar una edición?</td>
+<td>Solo si no tiene líneas de oferta ni matrículas. Si tiene, se da de BAJA</td>
+</tr>
+<tr>
+<td>D3.8</td>
+<td>¿Quién crea las ediciones?</td>
+<td>El administrador y el comercial con permiso para crear propuestas. ⚠️ Confirma con Javier qué permiso de la matriz de roles usar</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="reglas-ya-fijadas-2">Reglas ya fijadas <a class="ancla" href="#reglas-ya-fijadas-2" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Un curso inactivo no admite ediciones nuevas: ya existe <code>CursoCatalogo::admiteEdicionesNuevas()</code>.</li>
+<li><code>fecha_fin</code> no puede ser anterior a <code>fecha_inicio</code>.</li>
+<li><code>alumnos</code> es el <strong>máximo de plazas</strong>, siempre mayor que 0.</li>
+</ul>
+<h4 id="tests-minimos-2">Tests mínimos <a class="ancla" href="#tests-minimos-2" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Alta y edición.</li>
+<li>Fechas al revés, rechazadas.</li>
+<li>Días por encima del intervalo, rechazados.</li>
+<li>No se puede crear una edición de un curso inactivo.</li>
+<li>Una edición usada en una oferta no se borra.</li>
+<li>No se cambian los alumnos de una edición que está en una oferta enviada.</li>
+<li>Permisos.</li>
+</ul>
+<hr>
+<h3 id="paso-4-preparar-el-modelo-para-la-oferta-s-migracion">Paso 4. Preparar el modelo para la oferta [S, migración] ⚠️ <a class="ancla" href="#paso-4-preparar-el-modelo-para-la-oferta-s-migracion" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Cerrar lo que quedó pendiente del 3-dic antes de construir la pantalla de la oferta. Es un PR pequeño, solo con la migración, los modelos y sus tests. <strong>Anúnciala</strong> a Javier: es una migración.</p>
+<p><strong>Depende de:</strong> nada; se puede hacer en cualquier momento antes del paso 5.</p>
+<h4 id="decisiones-3">Decisiones <a class="ancla" href="#decisiones-3" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D4.1</td>
+<td><code>material</code> y <code>contrato_docencia</code>: ¿se retiran, como se acordó el 3-dic (E4), o se mantienen? Si se mantienen, ¿para qué?</td>
+<td>Retirarlas: están vacías y el ERP ya gestiona aulas, almacén, compras y contrataciones externas. El <code>down()</code> las vuelve a crear igual que la #155, y la migración se niega a borrarlas si tienen datos</td>
+</tr>
+<tr>
+<td>D4.2</td>
+<td>¿Se añade ya <code>oferta.oferta_origen_id</code> (oferta complementaria, E6)?</td>
+<td>Sí, ahora: admite nulos y es una clave foránea a <code>oferta.id</code>. La pantalla llegará en el paso 10</td>
+</tr>
+<tr>
+<td>D4.3</td>
+<td><strong>Numeración de ofertas:</strong> <code>numero</code> + <code>version</code>, con índice único. ¿Qué formato se muestra? ¿Se reinicia cada año?</td>
+<td>Usar el mismo patrón que la numeración de encargos (<code>App\Support\NumeracionEncargos</code>: secuencia con <code>lockForUpdate</code>). Se muestra <code>OFE-AAAA-NNNN v2</code></td>
+</tr>
+<tr>
+<td>D4.4</td>
+<td><code>oferta.proveedor_id</code> (clave foránea a <code>empresas</code>): ¿qué es?</td>
+<td>Pregúntatelo. Si no hay proveedor externo en la oferta, que admita nulos o que se quite. Una columna obligatoria sin un significado claro bloquea el alta</td>
+</tr>
+<tr>
+<td>D4.5</td>
+<td><code>oferta.encargo_id</code>: ¿cuándo se rellena?</td>
+<td>Al leer que el encargo está aceptado (paso 7)</td>
+</tr>
+<tr>
+<td>D4.6</td>
+<td><code>oferta.anticipo_pago</code> (porcentaje, de 0 a 100): ¿se pide ya en la oferta?</td>
+<td>Se guarda, pero no se factura hasta la tarea de anticipos de Rodrigo (paso 10). ⚠️ Avisa a Rodrigo</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="tests-minimos-3">Tests mínimos <a class="ancla" href="#tests-minimos-3" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>La migración funciona con <code>migrate</code>, <code>rollback</code> y otra vez <code>migrate</code>, también con datos.</li>
+<li>La retirada se niega si las tablas tienen datos.</li>
+<li>La numeración no se repite cuando se crean dos ofertas a la vez: está bloqueada.</li>
+<li><code>oferta_origen_id</code> admite nulos y la clave foránea funciona.</li>
+</ul>
+<hr>
+<h3 id="paso-5-la-oferta-en-borrador-l-en-dos-pr">Paso 5. La oferta en borrador [L]: en dos PR <a class="ancla" href="#paso-5-la-oferta-en-borrador-l-en-dos-pr" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Es la pantalla del comercial: la decisión E7. Se construye con los componentes del ERP (<code>x-erp.formulario</code>, <code>x-erp.tabla</code>, <code>x-erp.modal</code>, <code>x-erp.selector-relacion</code>, <code>x-erp.estado</code> y <code>x-erp.aviso</code>). La pantalla de propuestas de Javier sirve de <strong>referencia</strong>, pero no se copia.</p>
+<p><strong>Depende de:</strong> pasos 1, 3 y 4. El 5b depende también del paso 2.</p>
+<ul>
+<li><strong>5a. Cabecera, líneas a mano y resumen:</strong>
+<ul>
+<li>cabecera: cliente (<code>empresas</code>), descripción y anticipo;</li>
+<li>edición;</li>
+<li>líneas: servicio, detalle, cantidad, precio, IVA y su motivo, y si es «por consumo»;</li>
+<li>resumen: base, cuota por tipo y total.</li>
+</ul></li>
+<li><strong>5b. Líneas desde la plantilla:</strong> al elegir la edición, se generan las líneas a partir de la plantilla del curso, con la cantidad calculada. Hay un botón «Recalcular cantidades».</li>
+</ul>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Unidad</th>
+<th>Cantidad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hora</code></td>
+<td>horas de la edición</td>
+</tr>
+<tr>
+<td><code>dia</code></td>
+<td>días</td>
+</tr>
+<tr>
+<td><code>alumno</code></td>
+<td>alumnos</td>
+</tr>
+<tr>
+<td><code>alumno_dia</code></td>
+<td>alumnos × días</td>
+</tr>
+<tr>
+<td><code>alumno_hora</code></td>
+<td>alumnos × horas</td>
+</tr>
+<tr>
+<td><code>grupo</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>ud</code></td>
+<td><code>cantidad_defecto</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="decisiones-4">Decisiones <a class="ancla" href="#decisiones-4" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D5.1</td>
+<td>¿Una oferta puede llevar varias ediciones? El modelo lo permite: cada línea tiene su edición</td>
+<td>Para empezar, una. Varias más adelante: el nombre del concepto ya distingue la edición</td>
+</tr>
+<tr>
+<td>D5.2</td>
+<td>¿Quién crea ofertas y qué ofertas ve cada comercial?</td>
+<td>Los mismos permisos que las propuestas, y el comercial solo ve las de sus clientes. ⚠️ Pregunta a Javier cómo se aplica <code>AlcanceConsultora</code></td>
+</tr>
+<tr>
+<td>D5.3</td>
+<td>¿Admite el borrador líneas sin precio? ¿Se puede poner precio 0?</td>
+<td>En el borrador, sí. Para <strong>enviar</strong>, todas las líneas necesitan precio mayor que 0 y cantidad mayor que 0 (regla del 3-dic)</td>
+</tr>
+<tr>
+<td>D5.4</td>
+<td>Recalcular (sin JavaScript): ¿se pisan las cantidades cambiadas a mano?</td>
+<td>Un botón «Recalcular cantidades desde la edición», con confirmación, que recalcula todas. Es más sencillo que guardar qué cantidades se han tocado a mano</td>
+</tr>
+<tr>
+<td>D5.5</td>
+<td>Quitar una línea opcional: ¿se borra o se marca <code>vigente = false</code>?</td>
+<td>En el borrador, se borra. <code>vigente</code> sirve para conservar el historial entre versiones (paso 6)</td>
+</tr>
+<tr>
+<td>D5.6</td>
+<td>¿Se copian el precio y el IVA por defecto del servicio (D1.4)?</td>
+<td>Sí, si existen. El comercial los puede cambiar</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="reglas-ya-fijadas-3">Reglas ya fijadas <a class="ancla" href="#reglas-ya-fijadas-3" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>La oferta solo se edita mientras está en BORRADOR.</li>
+<li>Una línea <code>exento</code>, <code>tipo_cero</code> o <code>no_sujeto</code> necesita su motivo (<code>iva_motivo</code>). Sin motivo no se puede facturar.</li>
+<li>El resumen se calcula con <code>CalculadoraFactura::calcular()</code> y <code>Dinero</code>: el mismo cálculo que la factura, así que todo cuadra al céntimo. <strong>Nunca <code>float</code>.</strong></li>
+<li>No se puede quitar una línea obligatoria de la plantilla.</li>
+<li>No hay consultas a la base de datos en las vistas Blade: lo vigila un test del ERP.</li>
+</ul>
+<h4 id="tests-minimos-4">Tests mínimos <a class="ancla" href="#tests-minimos-4" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li><strong>Ejemplo de PRL:</strong> base 1.480,00, cuota 60,60 y total 1.540,60.</li>
+<li><strong>Ejemplo de Python</strong> (15 alumnos, 15 días de 4 h): Docencia 60, Aula 60, Equipo 15, Manual 15 y Coffee break 225.</li>
+<li>No se puede quitar una línea obligatoria.</li>
+<li>Una línea exenta sin motivo, rechazada.</li>
+<li>Una oferta ENVIADA no se puede editar.</li>
+<li>Un comercial no ve las ofertas de otros clientes.</li>
+</ul>
+<hr>
+<h3 id="paso-6-enviar-la-oferta-al-erp-m">Paso 6. Enviar la oferta al ERP [M] ⚠️ <a class="ancla" href="#paso-6-enviar-la-oferta-al-erp-m" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Que la oferta se convierta en una propuesta del ERP, para que siga el circuito normal: presentarla, aceptarla, el encargo, el proyecto y la factura. Son las decisiones E2 y E3.</p>
+<p><strong>Depende de:</strong> paso 5a.</p>
+<p><strong>Qué se hace.</strong> Un servicio <code>EnviarOferta::enviar(int $ofertaId): int</code> que, en una transacción:</p>
+<ol>
+<li>lee la oferta y sus líneas vigentes;</li>
+<li>monta el array de la tabla siguiente;</li>
+<li>llama a <code>GuardarPropuestaService::crear()</code>;</li>
+<li>guarda <code>oferta.propuesta_id</code> y pasa la oferta a ENVIADO.</li>
+</ol>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Clave</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>titulo</code></td>
+<td><code>oferta.descripcion</code></td>
+</tr>
+<tr>
+<td><code>es_formacion</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>destinatarios</code></td>
+<td><code>[[&#x27;empresa_id&#x27; =&gt; oferta.cliente_id]]</code></td>
+</tr>
+<tr>
+<td><code>conceptos[]</code></td>
+<td><strong>Uno por línea vigente</strong>, sin partidas</td>
+</tr>
+<tr>
+<td><code>…concepto</code></td>
+<td>«Edición · servicio», por ejemplo «PRL básico (1-3 dic) · Docencia»</td>
+</tr>
+<tr>
+<td><code>…descripcion</code></td>
+<td><code>detalle</code>. Si la línea es por consumo, el texto «Importe estimado para 15 alumnos; se facturará según alumnos reales a 8,00 €/alumno»</td>
+</tr>
+<tr>
+<td><code>…cantidad</code>, <code>…precio_unitario</code></td>
+<td>Texto con 2 decimales: <code>&quot;20.00&quot;</code>. Nunca <code>float</code></td>
+</tr>
+<tr>
+<td><code>…unidad</code></td>
+<td><code>unidad_servicio.codigo</code></td>
+</tr>
+<tr>
+<td><code>…iva_codigo</code>, <code>…iva_motivo</code></td>
+<td>Los de la línea</td>
+</tr>
+<tr>
+<td><code>…ref_origen</code></td>
+<td><code>&quot;linea_oferta:{id}&quot;</code>: así se encuentra después la línea en la factura y en la liquidación</td>
+</tr>
+<tr>
+<td><code>…por_consumo</code></td>
+<td><code>linea_oferta.por_consumo</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote><p><strong>Antes de escribir el adaptador</strong>, pide a tu agente que lea <code>GuardarPropuestaService::crear()</code> y sus validaciones y que compruebe que el nombre de cada clave coincide. Si Javier cambia su formato, tu test te avisará.</p></blockquote>
+<h4 id="decisiones-5">Decisiones <a class="ancla" href="#decisiones-5" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación (acordado el 3-dic: confírmalo)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D6.1</td>
+<td><strong>Versión 2 de una oferta</strong></td>
+<td>Si la propuesta del ERP sigue en borrador, se llama a <code>actualizar()</code>. Si ya se presentó, se llama a <code>crear()</code> y se cancela la anterior con <code>CancelarPropuestaService</code>. Si ya se aceptó, <strong>no se permite</strong>: el cambio va por liquidación o por oferta complementaria</td>
+</tr>
+<tr>
+<td>D6.2</td>
+<td>¿La versión 2 es una fila nueva de <code>oferta</code> (mismo <code>numero</code>, <code>version</code> + 1)?</td>
+<td>Sí: lo sugiere el índice único <code>(numero, version)</code>. La versión anterior pasa a SUSTITUIDO</td>
+</tr>
+<tr>
+<td>D6.3</td>
+<td>¿El texto de las líneas por consumo y el nombre de cada concepto te parecen bien?</td>
+<td>Ajústalos a tu gusto, pero el cliente tiene que leer que esa línea se factura según lo real</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="reglas-ya-fijadas-4">Reglas ya fijadas <a class="ancla" href="#reglas-ya-fijadas-4" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li><code>GuardarPropuestaService</code> necesita un usuario con sesión iniciada, así que el envío se hace desde la pantalla, nunca en segundo plano.</li>
+<li>No se cambia el código de Javier. Si falta algo, se le pide.</li>
+</ul>
+<h4 id="tests-minimos-5">Tests mínimos <a class="ancla" href="#tests-minimos-5" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li><strong>El más importante:</strong> el ejemplo de PRL enviado crea una propuesta con base 1.480,00, cuota 60,60 y total 1.540,60. La propuesta tiene <code>es_formacion = 1</code> y no se puede editar desde comercial.</li>
+<li>Las tres variantes de la versión 2.</li>
+<li>Si falla el ERP, la oferta sigue en BORRADOR: es una transacción.</li>
+</ul>
+<hr>
+<h3 id="paso-7-estados-de-vuelta-y-enlaces-al-erp-s">Paso 7. Estados de vuelta y enlaces al ERP [S] <a class="ancla" href="#paso-7-estados-de-vuelta-y-enlaces-al-erp-s" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Que la oferta sepa qué ha pasado en el ERP y que el coordinador pueda ir directamente al proyecto.</p>
+<p><strong>Depende de:</strong> paso 6.</p>
+<p><strong>Qué se hace.</strong> Formación lee la propuesta y su encargo:</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>En el ERP</th>
+<th>La oferta pasa a</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encargo aceptado</td>
+<td>ACEPTADO, y se guarda <code>oferta.encargo_id</code></td>
+</tr>
+<tr>
+<td>Encargo rechazado</td>
+<td>RECHAZADO</td>
+</tr>
+<tr>
+<td>Propuesta cancelada por una versión nueva</td>
+<td>SUSTITUIDO</td>
+</tr>
+</tbody>
+</table></div>
+<p>Además, desde la oferta y desde la edición hay enlaces a la propuesta, al encargo y al proyecto.</p>
+<h4 id="decisiones-6">Decisiones <a class="ancla" href="#decisiones-6" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D7.1</td>
+<td>¿Cuándo se lee el estado?</td>
+<td>Al abrir la oferta y con un botón «Actualizar estado». Nada automático por ahora</td>
+</tr>
+<tr>
+<td>D7.2</td>
+<td>Si la oferta se rechaza, ¿la edición pasa a BAJA?</td>
+<td>No automáticamente. Lo decide quien gestiona la edición</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="tests-minimos-6">Tests mínimos <a class="ancla" href="#tests-minimos-6" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Una prueba por cada estado de la tabla.</li>
+<li>Los enlaces apuntan a la ruta correcta.</li>
+<li>Un usuario que no ve el encargo no ve el enlace.</li>
+</ul>
+<hr>
+<h3 id="paso-8-alumnos-y-matriculas-m-l">Paso 8. Alumnos y matrículas [M/L] ⚠️ <a class="ancla" href="#paso-8-alumnos-y-matriculas-m-l" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Saber quién hace el curso. Es la base para la liquidación por alumnos reales.</p>
+<p><strong>Depende de:</strong> paso 3. Se puede hacer a la vez que los pasos 5 a 7.</p>
+<h4 id="decisiones-7">Decisiones <a class="ancla" href="#decisiones-7" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D8.1</td>
+<td><strong>Protección de datos:</strong> hoy el NIF, la dirección y el email del alumno se guardan en claro. El ERP cifra los datos de <code>personas</code> (#84, con <code>ERP_PII_KEY</code> e índices ciegos)</td>
+<td>Usar el mecanismo que ya tiene el ERP. ⚠️ Pregunta a Javier cómo reutilizarlo, sin copiar su código</td>
+</tr>
+<tr>
+<td>D8.2</td>
+<td>¿Se puede matricular a un alumno en una edición cuya oferta no está aceptada?</td>
+<td>No: solo en ediciones con la oferta ACEPTADA</td>
+</tr>
+<tr>
+<td>D8.3</td>
+<td>¿Se puede matricular por encima del máximo de plazas?</td>
+<td>No; o sí, con un aviso. Decide tú</td>
+</tr>
+<tr>
+<td>D8.4</td>
+<td>¿Qué significa cada estado de matrícula (EN CURSO, ACEPTADA, CANCELADA)? ¿Cuáles cuentan como «alumno real»?</td>
+<td>Pregúntatelo: es la base del paso 9</td>
+</tr>
+<tr>
+<td>D8.5</td>
+<td><code>fecha_pago</code>: ¿para qué sirve si paga la empresa?</td>
+<td>Solo para las convocatorias abiertas (paso 10). Ahora, vacía</td>
+</tr>
+<tr>
+<td>D8.6</td>
+<td>¿Se valida el formato del NIF o NIE?</td>
+<td>Sí, con la letra de control</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="tests-minimos-7">Tests mínimos <a class="ancla" href="#tests-minimos-7" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Alta de un alumno, con el NIF único y validado.</li>
+<li>Un alumno no se matricula dos veces en la misma edición.</li>
+<li>No se puede matricular en una edición sin la oferta aceptada.</li>
+<li>El límite de plazas.</li>
+<li>Cancelar una matrícula.</li>
+<li>Permisos.</li>
+</ul>
+<hr>
+<h3 id="paso-9-liquidacion-por-consumo-m">Paso 9. Liquidación por consumo [M] ⚠️ <a class="ancla" href="#paso-9-liquidacion-por-consumo-m" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Para qué.</strong> Facturar los manuales y los coffee breaks según los alumnos reales: la decisión E5. El presupuesto aceptado nunca se cambia.</p>
+<p><strong>Depende de:</strong> pasos 6, 7 y 8. El servicio de Rodrigo ya está en <code>main</code>.</p>
+<p><strong>Qué se hace.</strong> Una pantalla en la edición, «Confirmar cantidades reales», que:</p>
+<ol>
+<li>llama a <code>ConsultaConsumoEncargo::lineas($encargoId)</code>, que da cada línea por consumo con su <code>clave</code> y su <code>ref_origen</code>;</li>
+<li>propone la cantidad real según la unidad:<div class="tabla"><table><thead><tr><th>Unidad</th><th>Cantidad que se propone</th></tr></thead><tbody><tr><td><code>alumno</code></td><td>alumnos reales</td></tr><tr><td><code>alumno_dia</code></td><td>alumnos reales × días</td></tr><tr><td><code>alumno_hora</code></td><td>alumnos reales × horas</td></tr><tr><td>otras</td><td>la cantidad aceptada</td></tr></tbody></table></div></li>
+<li>deja que el coordinador corrija las cantidades;</li>
+<li>llama a <code>RegistrarConsumo::registrar($encargoId, [clave =&gt; cantidad])</code>.</li>
+</ol>
+<h4 id="decisiones-8">Decisiones <a class="ancla" href="#decisiones-8" aria-label="Enlace a esta sección">#</a></h4>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Recomendación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D9.1</td>
+<td><strong>¿Qué es un alumno real: matriculado o asistente?</strong> (pregunta abierta desde el 3-dic)</td>
+<td>Matriculado con matrícula ACEPTADA, mientras no haya control de asistencia</td>
+</tr>
+<tr>
+<td>D9.2</td>
+<td>¿Cuándo se puede liquidar?</td>
+<td>Desde la <code>fecha_fin</code> de la edición y mientras no haya una factura emitida. Esto último ya lo impide el servicio de Rodrigo</td>
+</tr>
+<tr>
+<td>D9.3</td>
+<td>¿Quién liquida?</td>
+<td>El coordinador o el administrador. ⚠️ Decide el permiso con Javier y con Rodrigo</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="reglas-ya-fijadas-del-servicio-de-rodrigo">Reglas ya fijadas (del servicio de Rodrigo) <a class="ancla" href="#reglas-ya-fijadas-del-servicio-de-rodrigo" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li>Se envían <strong>todas</strong> las líneas por consumo a la vez: no puede faltar ninguna ni sobrar ninguna.</li>
+<li>Las cantidades llegan como texto o como entero, con 2 decimales como mucho. Nunca <code>float</code>.</li>
+<li>Volver a registrar sustituye lo anterior, y el borrador de la factura se regenera solo.</li>
+</ul>
+<h4 id="tests-minimos-8">Tests mínimos <a class="ancla" href="#tests-minimos-8" aria-label="Enlace a esta sección">#</a></h4>
+<ul>
+<li><strong>Con 18 alumnos:</strong> 18 manuales y 54 coffee breaks. La factura sale con base 1.540,00, cuota 65,16 y total 1.605,16.</li>
+<li>No se puede liquidar antes del final de la edición.</li>
+<li>Si hay una factura emitida, se muestra el error del servicio de Rodrigo.</li>
+</ul>
+<hr>
+<h3 id="paso-10-mas-adelante-si-sobra-tiempo">Paso 10. Más adelante (si sobra tiempo) <a class="ancla" href="#paso-10-mas-adelante-si-sobra-tiempo" aria-label="Enlace a esta sección">#</a></h3>
+<ul>
+<li><strong>Oferta complementaria</strong> (E6): una oferta con <code>oferta_origen_id</code> que genera su propio encargo y su propia factura. No necesita nada del ERP.</li>
+<li><strong>Itinerarios:</strong> pantalla de <code>itinerario_catalogo</code> e <code>itinerario_curso</code>.</li>
+<li><strong>Asistencias y diplomas.</strong> Si se hacen, D9.1 puede pasar a «asistente».</li>
+<li><strong>Convocatorias abiertas:</strong> alumnos que se apuntan y pagan por su cuenta. Cambia a quién se factura. ⚠️ Rodrigo.</li>
+<li><strong>Anticipos:</strong> <code>oferta.anticipo_pago</code> con la tarea de anticipos de facturación. ⚠️ Rodrigo.</li>
+</ul>
+<hr>
+<h2 id="4-resumen-de-las-preguntas-abiertas-que-solo-puedes-cerrar-tu">4. Resumen de las preguntas abiertas que solo puedes cerrar tú <a class="ancla" href="#4-resumen-de-las-preguntas-abiertas-que-solo-puedes-cerrar-tu" aria-label="Enlace a esta sección">#</a></h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta</th>
+<th>Paso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D3.1</td>
+<td>¿Cuándo nace la edición?</td>
+<td>3</td>
+</tr>
+<tr>
+<td>D3.2</td>
+<td>¿Una edición es para un solo cliente?</td>
+<td>3</td>
+</tr>
+<tr>
+<td>D4.1</td>
+<td>¿Se retiran <code>material</code> y <code>contrato_docencia</code>?</td>
+<td>4</td>
+</tr>
+<tr>
+<td>D4.3</td>
+<td>¿Qué formato tiene el número de las ofertas?</td>
+<td>4</td>
+</tr>
+<tr>
+<td>D4.4</td>
+<td>¿Qué es <code>oferta.proveedor_id</code>?</td>
+<td>4</td>
+</tr>
+<tr>
+<td>D5.1</td>
+<td>¿Una o varias ediciones por oferta?</td>
+<td>5</td>
+</tr>
+<tr>
+<td>D8.1</td>
+<td>¿Cómo se protegen los datos de los alumnos? ⚠️ Javier</td>
+<td>8</td>
+</tr>
+<tr>
+<td>D8.4 / D9.1</td>
+<td>¿Qué es un alumno real?</td>
+<td>8 y 9</td>
+</tr>
+<tr>
+<td>—</td>
+<td>Tratamiento fiscal real de cada servicio: lo valida la asesoría</td>
+<td>5</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cuando cierres una, apúntala en <code>docs/FORMACION.md</code> y en la issue del paso.</p>
+</main>
+</body>
+</html>
