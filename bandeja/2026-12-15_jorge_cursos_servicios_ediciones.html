@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jorge: cursos, servicios y ediciones, con ejemplos (2026-12-15)</title>
+<style>
+:root {
+  --texto: #1f2328;
+  --suave: #59636e;
+  --fondo: #ffffff;
+  --fondo-codigo: #f6f8fa;
+  --borde: #d1d9e0;
+  --enlace: #0969da;
+  --aviso-fondo: #fff8c5;
+  --aviso-borde: #d4a72c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 2rem 1.5rem 4rem;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--fondo);
+}
+header h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; }
+.nota { color: var(--suave); font-size: .9rem; margin-top: 0; }
+h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .3rem; border-bottom: 1px solid var(--borde); }
+h3 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+h2, h3 { scroll-margin-top: 1rem; }
+.ancla { visibility: hidden; text-decoration: none; color: var(--suave); font-weight: normal; }
+h2:hover .ancla, h3:hover .ancla { visibility: visible; }
+a { color: var(--enlace); }
+p, ul, ol { margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+li > ul, li > ol { margin: .25rem 0 .5rem; }
+hr { border: 0; border-top: 2px solid var(--borde); margin: 3rem 0; }
+
+code {
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: .9em;
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  padding: .1em .35em;
+}
+pre {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--enlace);
+  border-radius: 6px;
+  padding: 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+  tab-size: 4;
+  margin: 0 0 1rem;
+}
+pre code { background: none; border: 0; padding: 0; font-size: .85rem; white-space: pre; }
+pre code.language-powershell, pre code.language-sql { font-weight: 600; }
+
+.tabla { overflow-x: auto; margin: 0 0 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border: 1px solid var(--borde); padding: .45rem .7rem; text-align: left; vertical-align: top; }
+th { background: var(--fondo-codigo); }
+tr:nth-child(even) td { background: #fbfcfd; }
+
+blockquote.aviso {
+  margin: 0 0 1rem;
+  padding: .75rem 1rem;
+  background: var(--aviso-fondo);
+  border-left: 4px solid var(--aviso-borde);
+  border-radius: 4px;
+}
+blockquote.aviso p:last-child { margin-bottom: 0; }
+
+.indice {
+  background: var(--fondo-codigo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: .75rem 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+.indice h2 { font-size: 1.1rem; margin: 0 0 .5rem; border: 0; padding: 0; }
+.indice ol { margin: 0; padding-left: 1.5rem; }
+.arriba { margin-top: 3rem; text-align: right; font-size: .9rem; }
+
+@media print {
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  .indice, .arriba, .ancla { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; border-left-width: 2px; }
+  pre code { white-space: pre-wrap; }
+  h2, h3 { break-after: avoid; }
+  pre, table { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+
+/* Añadidos de esta página */
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+.matriz th:first-child, .matriz td:first-child { white-space: nowrap; }
+.matriz td.c { font-size: 1.05rem; }
+.si { color: #1a7f37; font-weight: 600; }
+.no { color: var(--suave); }
+.consumo { display: inline-block; font-size: .75rem; font-weight: 600; color: #8250df; border: 1px solid #c297ff; border-radius: 4px; padding: 0 .3em; margin-left: .2em; vertical-align: middle; }
+.leyenda { font-size: .9rem; color: var(--suave); }
+.baja td { color: var(--suave); text-decoration: line-through; }
+.baja td:last-child { text-decoration: none; }
+.ficha { border: 1px solid var(--borde); border-radius: 6px; padding: .75rem 1rem; margin: 0 0 1rem; background: var(--fondo-codigo); }
+.ficha dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0; }
+.ficha dt { font-weight: 600; }
+.ficha dd { margin: 0; }
+.esquema { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: .9rem; background: var(--fondo-codigo); border: 1px solid var(--borde); border-radius: 6px; padding: 1rem; line-height: 1.5; white-space: pre; overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+<h1>Jorge: cursos, servicios y ediciones, con ejemplos</h1>
+<p class="nota">Para aclarar ideas antes de los pasos 1, 2 y 3 del plan (<code>bandeja/2026-12-11_jorge_plan_modulo_formacion.md</code>). Todos los datos son <strong>inventados</strong>, pero usan las columnas reales de las tablas que hay hoy en <code>main</code>.</p>
+</header>
+
+<nav class="indice" aria-label="Índice">
+<h2 class="sin-ancla">Índice</h2>
+<ol>
+<li><a href="#mapa">Las tablas y cómo se relacionan</a></li>
+<li><a href="#cursos">Los cursos (<code>curso_catalogo</code>)</a></li>
+<li><a href="#servicios">Los servicios (<code>servicio</code>)</a></li>
+<li><a href="#cursos-servicios">Cursos y servicios: qué lleva cada curso</a></li>
+<li><a href="#un-curso">Un curso con sus servicios: Python</a></li>
+<li><a href="#ediciones">Las ediciones (<code>curso_edicion</code>)</a></li>
+<li><a href="#ediciones-servicios">Ediciones y servicios: las cantidades</a></li>
+<li><a href="#una-edicion">Una edición con sus servicios: Python, enero de 2027</a></li>
+<li><a href="#ideas">Ideas clave para no liarse</a></li>
+</ol>
+</nav>
+
+<main>
+
+<h2 id="mapa">1. Las tablas y cómo se relacionan <a class="ancla" href="#mapa" aria-label="Enlace a esta sección">#</a></h2>
+
+<p>Hay tres ideas distintas, y cada una vive en su tabla:</p>
+<ul>
+<li>El <strong>curso</strong> es lo que se enseña: «Programación en Python, 60 h». Es el catálogo y no tiene fechas.</li>
+<li>El <strong>servicio</strong> es algo que se vende con un curso: docencia, aula, manual, coffee break… Cada servicio tiene una <strong>unidad</strong> (hora, alumno…).</li>
+<li>La <strong>edición</strong> es una vez concreta en la que se imparte el curso: unas fechas, un lugar y unas plazas.</li>
+</ul>
+
+<p>Además hay una <strong>tabla puente</strong>, <code>curso_servicio</code>: la <strong>plantilla</strong> de cada curso. Hace falta porque un curso lleva muchos servicios y un servicio aparece en muchos cursos (una relación de muchos a muchos). Guarda también datos de la relación: si la línea es obligatoria, si se factura por consumo, el orden…</p>
+
+<div class="esquema">curso_catalogo  1 ──── N  curso_servicio  N ──── 1  servicio  N ──── 1  unidad_servicio
+      │                    (plantilla)
+      │ 1
+      │
+      N
+curso_edicion  1 ──── N  linea_oferta  N ──── 1  servicio
+                         (la línea de la oferta: edición + servicio + cantidad + precio + IVA)</div>
+
+<p>La <strong>plantilla</strong> dice <em>qué</em> servicios lleva el curso. La <strong>edición</strong> da los números (alumnos, días y horas) con los que se calcula <em>cuánto</em> de cada servicio. Las dos juntas generan las líneas de la oferta. El comercial solo pone los precios y el IVA.</p>
+
+<hr>
+
+<h2 id="cursos">2. Los cursos (<code>curso_catalogo</code>) <a class="ancla" href="#cursos" aria-label="Enlace a esta sección">#</a></h2>
+
+<div class="tabla"><table>
+<thead>
+<tr><th class="num">id</th><th>codigo</th><th>nombre</th><th>familia profesional</th><th>nivel</th><th class="num">horas</th><th class="c">activo</th></tr>
+</thead>
+<tbody>
+<tr><td class="num">1</td><td><code>PRL-B01</code></td><td>Prevención de riesgos laborales, nivel básico</td><td>SEA · Seguridad y Medio Ambiente</td><td>NIVEL 1</td><td class="num">20</td><td class="c si">sí</td></tr>
+<tr><td class="num">2</td><td><code>IFC-PY01</code></td><td>Programación en Python</td><td>IFC · Informática y Comunicaciones</td><td>NIVEL 2</td><td class="num">60</td><td class="c si">sí</td></tr>
+<tr><td class="num">3</td><td><code>FME-3D01</code></td><td>Impresión 3D</td><td>FME · Fabricación Mecánica</td><td>NIVEL 2</td><td class="num">30</td><td class="c si">sí</td></tr>
+<tr><td class="num">4</td><td><code>ADG-EX01</code></td><td>Excel avanzado</td><td>ADG · Administración y Gestión</td><td>NIVEL 2</td><td class="num">25</td><td class="c si">sí</td></tr>
+<tr><td class="num">5</td><td><code>IFC-JS01</code></td><td>JavaScript inicial</td><td>IFC · Informática y Comunicaciones</td><td>NIVEL 2</td><td class="num">40</td><td class="c no">no</td></tr>
+</tbody>
+</table></div>
+<p class="leyenda">Las columnas <code>descripcion</code>, <code>created_at</code> y <code>updated_at</code> no se muestran. El curso 5 está inactivo: no admite ediciones nuevas (<code>CursoCatalogo::admiteEdicionesNuevas()</code>).</p>
+
+<h2 id="servicios">3. Los servicios (<code>servicio</code>) <a class="ancla" href="#servicios" aria-label="Enlace a esta sección">#</a></h2>
+
+<div class="tabla"><table>
+<thead>
+<tr><th class="num">id</th><th>nombre</th><th>unidad</th><th>descripcion</th><th class="c">propio</th></tr>
+</thead>
+<tbody>
+<tr><td class="num">1</td><td>Docencia</td><td><code>hora</code></td><td>Formador del curso</td><td class="c si">sí</td></tr>
+<tr><td class="num">2</td><td>Aula estándar</td><td><code>hora</code></td><td>Aula con mesas, pizarra y proyector</td><td class="c si">sí</td></tr>
+<tr><td class="num">3</td><td>Aula informática</td><td><code>hora</code></td><td>Aula con un puesto por alumno</td><td class="c si">sí</td></tr>
+<tr><td class="num">4</td><td>Aula taller</td><td><code>hora</code></td><td>Taller con bancos de trabajo y ventilación</td><td class="c si">sí</td></tr>
+<tr><td class="num">5</td><td>Equipo informático</td><td><code>alumno</code></td><td>Un portátil por alumno durante el curso</td><td class="c si">sí</td></tr>
+<tr><td class="num">6</td><td>Manual</td><td><code>alumno</code></td><td>Manual impreso, uno por alumno</td><td class="c no">no</td></tr>
+<tr><td class="num">7</td><td>Coffee break</td><td><code>alumno_dia</code></td><td>Café y bollería, por alumno y día</td><td class="c no">no</td></tr>
+<tr><td class="num">8</td><td>Impresora 3D</td><td><code>ud</code></td><td>Impresora para prácticas, compartida</td><td class="c si">sí</td></tr>
+<tr><td class="num">9</td><td>Filamento</td><td><code>alumno</code></td><td>Bobina de PLA de 1 kg por alumno</td><td class="c no">no</td></tr>
+</tbody>
+</table></div>
+<p class="leyenda"><code>propio</code>: «sí» = lo prestamos con medios propios; «no» = se compra o se subcontrata. Para qué más sirve es la decisión D1.3 del plan. El catálogo de servicios <strong>no tiene precios</strong>: el precio se pone en cada línea de la oferta. Añadir un precio de referencia es la decisión D1.4.</p>
+
+<p><strong>La unidad decide cómo se calcula la cantidad</strong> cuando el servicio pasa a una oferta (son los 7 códigos de <code>unidad_servicio</code>):</p>
+<div class="tabla"><table>
+<thead><tr><th>unidad</th><th>cantidad en la oferta</th><th>ejemplo</th></tr></thead>
+<tbody>
+<tr><td><code>hora</code></td><td>horas de la edición</td><td>Docencia, aulas</td></tr>
+<tr><td><code>dia</code></td><td>días de la edición</td><td>alquiler de un espacio por días</td></tr>
+<tr><td><code>alumno</code></td><td>alumnos de la edición</td><td>manual, equipo informático, filamento</td></tr>
+<tr><td><code>alumno_dia</code></td><td>alumnos × días</td><td>coffee break</td></tr>
+<tr><td><code>alumno_hora</code></td><td>alumnos × horas</td><td>una licencia de software que se paga por hora de uso</td></tr>
+<tr><td><code>grupo</code></td><td>1</td><td>kit de aula, uno por grupo</td></tr>
+<tr><td><code>ud</code></td><td>la <code>cantidad_defecto</code> de la plantilla</td><td>5 impresoras 3D</td></tr>
+</tbody>
+</table></div>
+
+<hr>
+
+<h2 id="cursos-servicios">4. Cursos y servicios: qué lleva cada curso <a class="ancla" href="#cursos-servicios" aria-label="Enlace a esta sección">#</a></h2>
+
+<p>Es la tabla <code>curso_servicio</code> vista de un golpe: una fila por curso y una columna por servicio.</p>
+
+<div class="tabla matriz"><table>
+<thead>
+<tr><th>curso</th><th class="c">Docencia</th><th class="c">Aula estándar</th><th class="c">Aula informática</th><th class="c">Aula taller</th><th class="c">Equipo informático</th><th class="c">Manual</th><th class="c">Coffee break</th><th class="c">Impresora 3D</th><th class="c">Filamento</th></tr>
+</thead>
+<tbody>
+<tr><td>PRL básico</td><td class="c">●</td><td class="c">●</td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c">●<span class="consumo">C</span></td><td class="c">○<span class="consumo">C</span></td><td class="c"></td><td class="c"></td></tr>
+<tr><td>Python</td><td class="c">●</td><td class="c"></td><td class="c">●</td><td class="c"></td><td class="c">●</td><td class="c">●<span class="consumo">C</span></td><td class="c">○<span class="consumo">C</span></td><td class="c"></td><td class="c"></td></tr>
+<tr><td>Impresión 3D</td><td class="c">●</td><td class="c"></td><td class="c"></td><td class="c">●</td><td class="c"></td><td class="c"></td><td class="c">○<span class="consumo">C</span></td><td class="c">● ×5</td><td class="c">●<span class="consumo">C</span></td></tr>
+<tr><td>Excel avanzado</td><td class="c">●</td><td class="c"></td><td class="c">●</td><td class="c"></td><td class="c">●</td><td class="c">○<span class="consumo">C</span></td><td class="c"></td><td class="c"></td><td class="c"></td></tr>
+<tr><td>JavaScript inicial</td><td class="c" colspan="9"><span class="no">sin plantilla: en una oferta, las líneas se añaden a mano (decisión D2.4)</span></td></tr>
+</tbody>
+</table></div>
+<p class="leyenda">● obligatorio: el comercial no puede quitar la línea · ○ opcional: la puede quitar · <span class="consumo">C</span> por consumo: se factura según la cantidad real · ×5: <code>cantidad_defecto</code> (solo con la unidad <code>ud</code>) · casilla vacía: el curso no lleva ese servicio.</p>
+
+<p>Fíjate en que el mismo servicio (Docencia, Coffee break…) aparece en varios cursos, y que cada curso lleva varios servicios. Por eso hace falta la tabla puente.</p>
+
+<h2 id="un-curso">5. Un curso con sus servicios: Python <a class="ancla" href="#un-curso" aria-label="Enlace a esta sección">#</a></h2>
+
+<div class="ficha"><dl>
+<dt>Curso</dt><dd><code>IFC-PY01</code> · Programación en Python (id 2)</dd>
+<dt>Horas del catálogo</dt><dd>60</dd>
+<dt>Servicios</dt><dd>5 (los de su plantilla)</dd>
+</dl></div>
+
+<p><strong>Así se guarda</strong> en <code>curso_servicio</code>: solo ids y marcas.</p>
+<div class="tabla"><table>
+<thead><tr><th class="num">id</th><th class="num">curso_catalogo_id</th><th class="num">servicio_id</th><th class="c">obligatorio</th><th class="num">cantidad_defecto</th><th class="c">por_consumo</th><th class="num">orden</th></tr></thead>
+<tbody>
+<tr><td class="num">5</td><td class="num">2</td><td class="num">1</td><td class="c">1</td><td class="num">NULL</td><td class="c">0</td><td class="num">1</td></tr>
+<tr><td class="num">6</td><td class="num">2</td><td class="num">3</td><td class="c">1</td><td class="num">NULL</td><td class="c">0</td><td class="num">2</td></tr>
+<tr><td class="num">7</td><td class="num">2</td><td class="num">5</td><td class="c">1</td><td class="num">NULL</td><td class="c">0</td><td class="num">3</td></tr>
+<tr><td class="num">8</td><td class="num">2</td><td class="num">6</td><td class="c">1</td><td class="num">NULL</td><td class="c">1</td><td class="num">4</td></tr>
+<tr><td class="num">9</td><td class="num">2</td><td class="num">7</td><td class="c">0</td><td class="num">NULL</td><td class="c">1</td><td class="num">5</td></tr>
+</tbody>
+</table></div>
+
+<p><strong>Así se ve</strong> en la pantalla de la plantilla (paso 2 del plan), uniendo con <code>servicio</code> y <code>unidad_servicio</code>:</p>
+<div class="tabla"><table>
+<thead><tr><th class="num">orden</th><th>servicio</th><th>unidad</th><th class="c">obligatorio</th><th class="c">por consumo</th><th>por qué</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Docencia</td><td><code>hora</code></td><td class="c si">sí</td><td class="c no">no</td><td>Sin formador no hay curso</td></tr>
+<tr><td class="num">2</td><td>Aula informática</td><td><code>hora</code></td><td class="c si">sí</td><td class="c no">no</td><td>Python se programa con ordenador</td></tr>
+<tr><td class="num">3</td><td>Equipo informático</td><td><code>alumno</code></td><td class="c si">sí</td><td class="c no">no</td><td>Un portátil por plaza, se use o no</td></tr>
+<tr><td class="num">4</td><td>Manual</td><td><code>alumno</code></td><td class="c si">sí</td><td class="c si">sí</td><td>Se cobran los manuales de los alumnos que vengan de verdad</td></tr>
+<tr><td class="num">5</td><td>Coffee break</td><td><code>alumno_dia</code></td><td class="c no">no</td><td class="c si">sí</td><td>El cliente puede no quererlo; si lo quiere, se cobra por alumno real y día</td></tr>
+</tbody>
+</table></div>
+<p class="leyenda">La plantilla no tiene cantidades (salvo las de unidad <code>ud</code>) ni precios: las cantidades salen de la edición, y los precios los pone el comercial.</p>
+
+<hr>
+
+<h2 id="ediciones">6. Las ediciones (<code>curso_edicion</code>) <a class="ancla" href="#ediciones" aria-label="Enlace a esta sección">#</a></h2>
+
+<p>Cada edición es <strong>una vez</strong> que se imparte un curso. Un curso tiene muchas ediciones, y cada edición pertenece a un solo curso.</p>
+
+<div class="tabla"><table>
+<thead>
+<tr><th class="num">id</th><th>curso</th><th>nombre</th><th>fecha_inicio</th><th>fecha_fin</th><th class="num">dias</th><th class="num">horas</th><th class="num">alumnos</th><th>lugar</th><th>estado</th></tr>
+</thead>
+<tbody>
+<tr><td class="num">1</td><td>PRL básico</td><td>PRL básico · enero 2027</td><td>18/01/2027</td><td>20/01/2027</td><td class="num">3</td><td class="num">20</td><td class="num">15</td><td>Sede de Madrid</td><td>ALTA</td></tr>
+<tr><td class="num">2</td><td>PRL básico</td><td>PRL básico · febrero 2027</td><td>08/02/2027</td><td>10/02/2027</td><td class="num">3</td><td class="num">20</td><td class="num">12</td><td>Instalaciones del cliente</td><td>ALTA</td></tr>
+<tr><td class="num">3</td><td>Python</td><td>Python · enero-febrero 2027</td><td>25/01/2027</td><td>12/02/2027</td><td class="num">15</td><td class="num">60</td><td class="num">15</td><td>Sede de Madrid, aula 1</td><td>ALTA</td></tr>
+<tr><td class="num">4</td><td>Python</td><td>Python · marzo 2027</td><td>01/03/2027</td><td>19/03/2027</td><td class="num">15</td><td class="num">60</td><td class="num">12</td><td>Sede de Madrid, aula 2</td><td>ALTA</td></tr>
+<tr><td class="num">5</td><td>Impresión 3D</td><td>Impresión 3D · febrero 2027</td><td>15/02/2027</td><td>19/02/2027</td><td class="num">5</td><td class="num">30</td><td class="num">10</td><td>Taller de Getafe</td><td>ALTA</td></tr>
+<tr class="baja"><td class="num">6</td><td>Excel avanzado</td><td>Excel avanzado · diciembre 2026</td><td>14/12/2026</td><td>18/12/2026</td><td class="num">5</td><td class="num">25</td><td class="num">12</td><td>Sede de Madrid, aula 1</td><td>BAJA</td></tr>
+</tbody>
+</table></div>
+<p class="leyenda">En la base de datos, la columna del curso es <code>curso_catalogo_id</code> (1 a 4) y la del estado es <code>estado_curso_id</code> (1 = ALTA, 2 = BAJA). <code>alumnos</code> es el <strong>máximo de plazas</strong>, no los alumnos matriculados. <code>dias</code> son días <strong>lectivos</strong>: del 25/01 al 12/02 hay 19 días naturales, pero 15 lectivos, de lunes a viernes. La edición 6 se dio de baja: no se oferta.</p>
+
+<p><strong>Lo que la edición hereda del curso y lo que es suyo:</strong></p>
+<div class="tabla"><table>
+<thead><tr><th>dato</th><th>¿de dónde sale?</th></tr></thead>
+<tbody>
+<tr><td>qué se enseña y qué servicios lleva</td><td>del curso (y de su plantilla)</td></tr>
+<tr><td>horas</td><td>se copian del curso como valor inicial y se pueden cambiar (decisión D3.3)</td></tr>
+<tr><td>fechas, días, lugar, plazas, estado</td><td>son de la edición</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ediciones-servicios">7. Ediciones y servicios: las cantidades <a class="ancla" href="#ediciones-servicios" aria-label="Enlace a esta sección">#</a></h2>
+
+<p>Es la misma tabla que la del apartado 4, pero por ediciones: en cada casilla, la <strong>cantidad</strong> que saldría en la oferta. Sale de cruzar la plantilla del curso con los números de la edición. Solo aparecen las ediciones en ALTA.</p>
+
+<div class="tabla matriz"><table>
+<thead>
+<tr><th>edición</th><th class="num">alumnos · días · horas</th><th class="num">Docencia</th><th class="num">Aula estándar</th><th class="num">Aula informática</th><th class="num">Aula taller</th><th class="num">Equipo informático</th><th class="num">Manual</th><th class="num">Coffee break</th><th class="num">Impresora 3D</th><th class="num">Filamento</th></tr>
+</thead>
+<tbody>
+<tr><td>1 · PRL enero</td><td class="num">15 · 3 · 20</td><td class="num">20</td><td class="num">20</td><td></td><td></td><td></td><td class="num">15<span class="consumo">C</span></td><td class="num">45<span class="consumo">C</span></td><td></td><td></td></tr>
+<tr><td>2 · PRL febrero</td><td class="num">12 · 3 · 20</td><td class="num">20</td><td class="num">20</td><td></td><td></td><td></td><td class="num">12<span class="consumo">C</span></td><td class="num">36<span class="consumo">C</span></td><td></td><td></td></tr>
+<tr><td>3 · Python ene-feb</td><td class="num">15 · 15 · 60</td><td class="num">60</td><td></td><td class="num">60</td><td></td><td class="num">15</td><td class="num">15<span class="consumo">C</span></td><td class="num">225<span class="consumo">C</span></td><td></td><td></td></tr>
+<tr><td>4 · Python marzo</td><td class="num">12 · 15 · 60</td><td class="num">60</td><td></td><td class="num">60</td><td></td><td class="num">12</td><td class="num">12<span class="consumo">C</span></td><td class="num">180<span class="consumo">C</span></td><td></td><td></td></tr>
+<tr><td>5 · Impresión 3D</td><td class="num">10 · 5 · 30</td><td class="num">30</td><td></td><td></td><td class="num">30</td><td></td><td></td><td class="num">50<span class="consumo">C</span></td><td class="num">5</td><td class="num">10<span class="consumo">C</span></td></tr>
+</tbody>
+</table></div>
+<p class="leyenda">Ejemplos: el coffee break de la edición 3 son 15 alumnos × 15 días = 225; las 5 impresoras de la edición 5 salen de <code>cantidad_defecto</code>, no de la edición. Las dos ediciones de Python llevan los mismos servicios (la misma plantilla), pero con cantidades distintas porque tienen distintas plazas.</p>
+
+<h2 id="una-edicion">8. Una edición con sus servicios: Python, enero de 2027 <a class="ancla" href="#una-edicion" aria-label="Enlace a esta sección">#</a></h2>
+
+<div class="ficha"><dl>
+<dt>Edición</dt><dd>id 3 · Python · enero-febrero 2027</dd>
+<dt>Curso</dt><dd><code>IFC-PY01</code> · Programación en Python</dd>
+<dt>Fechas</dt><dd>del 25/01/2027 al 12/02/2027 · 15 días lectivos de 4 h · 60 horas</dd>
+<dt>Plazas</dt><dd>15 alumnos</dd>
+<dt>Lugar</dt><dd>Sede de Madrid, aula 1</dd>
+<dt>Estado</dt><dd>ALTA</dd>
+</dl></div>
+
+<p><strong>Las líneas que se generarían en la oferta</strong> al elegir esta edición (pasos 5a y 5b del plan): una por fila de la plantilla, en su orden. Cada línea de <code>linea_oferta</code> guarda <code>curso_edicion_id = 3</code> y el <code>servicio_id</code>.</p>
+<div class="tabla"><table>
+<thead><tr><th class="num">orden</th><th>servicio</th><th>unidad</th><th>cálculo</th><th class="num">cantidad</th><th class="c">obligatoria</th><th class="c">por consumo</th><th class="num">precio</th><th>IVA</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Docencia</td><td><code>hora</code></td><td>horas</td><td class="num">60</td><td class="c si">sí</td><td class="c no">no</td><td class="num">—</td><td>—</td></tr>
+<tr><td class="num">2</td><td>Aula informática</td><td><code>hora</code></td><td>horas</td><td class="num">60</td><td class="c si">sí</td><td class="c no">no</td><td class="num">—</td><td>—</td></tr>
+<tr><td class="num">3</td><td>Equipo informático</td><td><code>alumno</code></td><td>alumnos</td><td class="num">15</td><td class="c si">sí</td><td class="c no">no</td><td class="num">—</td><td>—</td></tr>
+<tr><td class="num">4</td><td>Manual</td><td><code>alumno</code></td><td>alumnos</td><td class="num">15</td><td class="c si">sí</td><td class="c si">sí</td><td class="num">—</td><td>—</td></tr>
+<tr><td class="num">5</td><td>Coffee break</td><td><code>alumno_dia</code></td><td>15 alumnos × 15 días</td><td class="num">225</td><td class="c no">no</td><td class="c si">sí</td><td class="num">—</td><td>—</td></tr>
+</tbody>
+</table></div>
+<p class="leyenda">«—»: lo rellena el comercial en la oferta (precio, tipo de IVA y, si es exento, tipo cero o no sujeto, su motivo). Si añadís un precio de referencia y un IVA por defecto a cada servicio (decisión D1.4), saldrían ya rellenos y el comercial solo los cambiaría.</p>
+
+<p><strong>Y al final del curso</strong> (paso 9 del plan), si en vez de 15 alumnos vinieron 13, solo cambian las líneas <span class="consumo">C</span>: el manual se factura por 13 y el coffee break por 13 × 15 = 195. La docencia, el aula y los portátiles se facturan como se aceptaron.</p>
+
+<blockquote class="aviso"><p><strong>Otra edición, con unidad <code>ud</code>:</strong> en la edición 5 (Impresión 3D, 10 alumnos, 5 días, 30 h) las impresoras no dependen de los alumnos: salen 5 porque la plantilla del curso dice <code>cantidad_defecto = 5</code>. Si se apuntan 8 o 12 alumnos, siguen siendo 5 impresoras. El filamento, en cambio, es por alumno y por consumo: 10, y al final, los reales.</p></blockquote>
+
+<hr>
+
+<h2 id="ideas">9. Ideas clave para no liarse <a class="ancla" href="#ideas" aria-label="Enlace a esta sección">#</a></h2>
+<div class="tabla"><table>
+<thead><tr><th>Pregunta</th><th>Respuesta</th></tr></thead>
+<tbody>
+<tr><td>¿Qué servicios lleva Python?</td><td>Su plantilla: <code>curso_servicio</code> con <code>curso_catalogo_id = 2</code></td></tr>
+<tr><td>¿Cuántos manuales hacen falta en la edición 3?</td><td>Ni el curso ni la plantilla lo saben: sale de la edición (15 plazas)</td></tr>
+<tr><td>¿Cuánto cuesta la docencia?</td><td>Ni el curso ni el servicio lo dicen: el precio está en la línea de cada oferta</td></tr>
+<tr><td>Si cambio la plantilla de Python, ¿cambian las ofertas ya hechas?</td><td>No: la oferta copia las líneas al crearse (decisión D2.2)</td></tr>
+<tr><td>¿Puedo cambiar las horas de Python en el catálogo?</td><td>Solo si no tiene ediciones (regla del #206)</td></tr>
+<tr><td>¿Cuándo se crea la edición: antes de la oferta o con ella?</td><td>Está por decidir: es la decisión D3.1. Como cada línea de la oferta necesita su <code>curso_edicion_id</code>, la edición tiene que existir antes que las líneas</td></tr>
+</tbody>
+</table></div>
+
+</main>
+</body>
+</html>
